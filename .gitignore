@@ -1,0 +1,10 @@
+# Sanal ortam (1.4 GB, herkes requirements.txt ile kendisi kurar)
+.venv/
+__pycache__/
+*.pyc
+
+# Üretilen veriler: hepsi scriptlerle yeniden üretilebilir
+#   data/pdf/          <- download.py
+#   data/chunks.jsonl  <- ingest.py
+#   data/chroma/       <- embed.py
+data/
