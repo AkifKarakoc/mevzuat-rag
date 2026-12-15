@@ -8,8 +8,8 @@ Bir RAG (Retrieval-Augmented Generation) sistemi üç adımdan oluşur:
 | | Adım | Bu projede |
 |---|---|---|
 | **R** | Retrieval: soruyla ilgili belgeleri bul | `download.py` → `ingest.py` → `embed.py` → `search.py` |
-| **A** | Augmentation: bulunan belgeleri soruyla birlikte LLM'e ver | `rag.py` (sıradaki adım) |
-| **G** | Generation: LLM belgeleri okuyup cevap yazsın | `rag.py` (sıradaki adım) |
+| **A** | Augmentation: bulunan belgeleri soruyla birlikte LLM'e ver | `rag.py` |
+| **G** | Generation: LLM belgeleri okuyup cevap yazsın | `rag.py` |
 
 ## Büyük resim
 
@@ -220,7 +220,74 @@ mrr = sum(1 / sira for ... if sira) / n
 
 ---
 
-## 6. Ölçümden öğrenilenler
+## 6. `rag.py`: cevap üretme (LangChain + Gemini)
+
+### Small-to-big: parçayla ara, maddenin tamamını ver
+
+```python
+def madde_tamami(kol, meta) -> str:
+    kayitlar = kol.get(where={"$and": [{"kanun_no": meta["kanun_no"]}, {"madde": meta["madde"]}]}, ...)
+    parcalar = sorted(..., key=lambda x: x[0]["parca"])
+    ...
+        govde = _birlestir(govde, metin.split("\n", 1)[1])   # örtüşen kısmı tekrar etme
+```
+
+Arama en iyi *parçayı* bulur; ama cevap o maddenin başka bir parçasında olabilir (ör. m.48'de
+14 günlük cayma süresi 2. parçada). Bu yüzden LLM'e maddenin bütün parçaları birleştirilerek
+verilir. `_birlestir`, parçalar arasındaki 200 karakterlik örtüşmenin iki kez yazılmasını önler.
+
+### Prompt: modele ne yapacağını söylemek
+
+```python
+SISTEM_TALIMATI = """...Cevabını YALNIZCA <kaynaklar> içinde verilen kanun maddelerine dayandır.
+1. Kaynaklarda olmayan bir bilgiyi kendi bilginden ekleme; tahmin yürütme.
+2. Her bilginin sonunda kaynağını köşeli parantezle göster, ör. [İş K. m.15].
+3. Kaynaklar soruyu cevaplamıyorsa yalnızca şunu yaz: "...cevabını bulamadım."
+4. ...NOTLAR bölümü ... Anayasa Mahkemesi iptal kararlarını içerir. ... bunu cevapta belirt.
+..."""
+```
+
+Her madde prompt'a `<madde kaynak="TKHK m.48"> metin + NOTLAR </madde>` biçiminde girer.
+Kaynak adı etikette yazdığı için model doğru madde numarasını gösterebilir. Dipnotlar
+embedding'e girmiyordu; burada, cevap üretilirken modele veriliyor.
+
+### LangChain zinciri (LCEL)
+
+```python
+cevap_zinciri = (
+    RunnableLambda(lambda x: {"baglam": baglam_olustur(x["kaynaklar"]), "soru": x["soru"]})
+    | PROMPT          # şablona yerleştir
+    | llm             # Gemini'ye gönder
+    | StrOutputParser()  # cevabı düz metne çevir
+)
+zincir = (
+    RunnablePassthrough.assign(kaynaklar=RunnableLambda(lambda x: bul(x["soru"])))
+    | RunnablePassthrough.assign(cevap=cevap_zinciri)
+)
+sonuc = zincir.invoke({"soru": "..."})   # {"soru", "kaynaklar", "cevap"}
+```
+
+LangChain'de her adım bir **Runnable**'dır ve `|` ile birbirine bağlanır (LCEL: LangChain
+Expression Language). `RunnablePassthrough.assign(...)` girdiyi olduğu gibi geçirip üzerine
+yeni bir alan ekler. Böylece sonuçta hem cevap hem de kullanılan kaynaklar bulunur; kaynakları
+ekranda gösterebilir, ileride ölçümde kullanabiliriz.
+
+### LLM bağlantısı
+
+```python
+llm = ChatGoogleGenerativeAI(model="gemini-3-flash-preview", vertexai=True,
+                             google_api_key=anahtar, temperature=0)
+```
+
+- `vertexai=True`: anahtar "Agent Platform API"ye (Vertex AI) kısıtlı; Gemini Developer API
+  yolu 403 veriyor. Vertex AI express mode'da API anahtarıyla içerik üretilebilir ama model
+  listelenemez.
+- `temperature=0`: aynı soruya mümkün olduğunca aynı cevap; tutarlılık ölçüm için önemli.
+- Gemini 3 cevaplamadan önce "düşünür" (reasoning token'ları); bu, kullanım raporunda ayrıca görünür.
+
+---
+
+## 7. Ölçümden öğrenilenler
 
 1. **Benzerlik skoru "cevap var mı?" sorusunu cevaplayamaz.** Cevabı veride olmayan
    kıdem tazminatı sorusu 0,72 aldı; cevaplı soruların medyanından yüksek. Bu kararı LLM verir.
@@ -234,7 +301,13 @@ mrr = sum(1 / sira for ... if sira) / n
 
 ---
 
-## 7. Proje düzeni
+5. **Arama hatası cevaba yansır.** "Kapıya gelen satıcı" sorusunda doğru madde ilk 5'te
+   olmadığı için model (doğru şekilde, uydurmadan) "bulamadım" dedi. Cevap kalitesinin üst
+   sınırı arama kalitesidir.
+
+---
+
+## 8. Proje düzeni
 
 - **Sanal ortam (`.venv`):** paketler projeye özel kurulur.
 - **`.gitignore`:** `.venv`, `data/` (scriptlerle yeniden üretilebilir) ve `.env`

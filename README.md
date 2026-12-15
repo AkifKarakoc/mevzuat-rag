@@ -15,6 +15,7 @@ download.py   PDF'leri mevzuat.gov.tr'den indirir           -> data/pdf/
 ingest.py     PDF'leri madde bazında parçalara böler        -> data/chunks.jsonl
 embed.py      Parçaları bge-m3 ile vektöre çevirir          -> data/chroma/
 search.py     Soruya en yakın maddeleri bulur
+rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
 ```
 
 ### Tasarım kararları
@@ -38,6 +39,12 @@ search.py     Soruya en yakın maddeleri bulur
 - **Vektör veritabanı:** Chroma (yerel, cosine benzerliği).
 - **Tekilleştirme:** Uzun maddelerin birden çok parçası ilk sonuçları kaplamasın diye
   k*4 parça çekilir ve her maddenin yalnızca en yüksek skorlu parçası tutulur.
+- **Small-to-big:** Arama en iyi *parçayı* bulur, LLM'e maddenin *tamamı* (örtüşmeler
+  atılarak birleştirilmiş) ve dipnotları verilir.
+- **LLM:** `gemini-3-flash-preview` (Vertex AI express mode, API anahtarıyla), sıcaklık 0.
+  Prompt, cevabın yalnızca verilen maddelere dayanmasını, her bilgiye `[İş K. m.15]` gibi
+  kaynak eklenmesini, cevap yoksa "bulamadım" denmesini ve iptal/değişiklik notlarının
+  belirtilmesini ister.
 
 ## Kurulum
 
@@ -48,6 +55,9 @@ python -m venv .venv
 .\.venv\Scripts\python.exe ingest.py
 .\.venv\Scripts\python.exe embed.py     # ilk çalıştırmada ~2 GB model indirir
 ```
+
+Cevap üretimi (`rag.py`) için `.env.example` dosyasını `.env` olarak kopyalayıp Google Cloud
+API anahtarını ekleyin. Anahtarı test etmek için: `python check_gemini.py`
 
 ## Kullanım
 
@@ -65,6 +75,34 @@ python -m venv .venv
 ```
 
 Soldaki sayı soru ile madde arasındaki cosine benzerliğidir (güven olasılığı değildir).
+
+### Cevap üretme
+
+```powershell
+.\.venv\Scripts\python.exe rag.py "İnternetten aldığım kıyafeti kaç gün içinde iade edebilirim?"
+.\.venv\Scripts\python.exe rag.py -i
+```
+
+Örnek cevap (kısaltılmış):
+
+```
+İnternet üzerinden yaptığınız alışverişler "mesafeli sözleşme" olarak kabul edilir.
+* Herhangi bir gerekçe göstermeksizin 14 gün içinde sözleşmeden cayma hakkınız
+  bulunmaktadır [TKHK m.48].
+...
+Önemli Not: ... Anayasa Mahkemesi tarafından iptal edilmiştir. Ancak bu iptal kararı
+2 Mart 2027 tarihinde yürürlüğe girecektir ... [TKHK m.48, Not 14].
+```
+
+İlk denemelerde gözlenenler:
+
+| Soru | Davranış |
+|---|---|
+| Deneme süresi en fazla kaç ay? | Doğru (2 ay, TİS ile 4 ay), kaynaklı |
+| İnternetten iade kaç gün? | Doğru (14 gün). Doğru madde aramada 5. sıradaydı; madde tamamı verildiği için cevap bulundu. Dipnottaki iptal kararını da doğru tarihle aktardı |
+| Evlenince kaç gün izin? | Doğru (3 gün) ve m.46/m.55 ile ilişkiyi kendisi kurdu (doğrulandı) |
+| Kıdem tazminatı nasıl hesaplanır? (veride yok) | Genel formülün olmadığını açıkça söyledi, uydurmadı; ama ilgisiz ayrıntılarla (KVKK personeli) uzattı |
+| Kapıya gelen satıcı, dönebilir miyim? | "Bulamadım" dedi. Uydurmadı, ama doğru madde (m.47) aramada ilk 5'te değildi; arama hatası cevaba yansıdı |
 
 ## Değerlendirme
 
@@ -107,7 +145,8 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 - [x] Alt parçalara bağlam etiketi
 - [x] Dipnotları metinden ayırıp maddeye not olarak bağlama
 - [x] Sonuçları madde bazında tekilleştirme
-- [ ] 1475 sayılı kanun (kıdem tazminatı)
-- [ ] LLM ile cevap üretme (kaynak göstererek, cevap yoksa "bulamadım" diyerek)
+- [x] LLM ile cevap üretme (LangChain + Gemini; kaynak göstererek, cevap yoksa "bulamadım" diyerek)
+- [ ] Cevap kalitesini ölçme (LLM-as-judge)
 - [ ] Query rewriting (günlük dil -> hukuki terim)
+- [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking
