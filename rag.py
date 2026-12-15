@@ -51,8 +51,11 @@ Kurallar:
    zaman eskidir, her yıl güncellenir.
    - NOTLAR'da güncel tutarları gösteren bir ek tablo varsa, tutarı oradan ver ve hangi
      tarihten itibaren geçerli olduğunu yaz. Madde metnindeki eski tutarı verme.
-   - Böyle bir tablo yoksa tutarı madde metninden ver ve hemen ardından şunu yaz:
+   - Böyle bir tablo yoksa tutarı madde metninden ver ve aynı satırda, hemen ardından
+     şu cümleyi kelimesi kelimesine yaz (başka sözcüklerle yazma):
      "(Bu, kanun metnindeki tutardır; {uyari}.)"
+   - Bu kural cevaptaki HER tutar için geçerlidir; soru o tutarı sormasa, tutar yan bilgi
+     olarak geçse bile (ör. başvuru sınırı, başka bir ihlalin cezası).
 6. Kısa, açık ve günlük dille yaz. Kullanıcı hukukçu değildir.
 7. Sona tek cümle ekle: "Bu bilgi genel niteliktedir, hukuki danışmanlık yerine geçmez."
    (Cevap bulunamadıysa bu cümleyi ekleme.)"""

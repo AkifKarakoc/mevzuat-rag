@@ -1,5 +1,6 @@
-tarih,aciklama,model,soru_sayisi,kaynak_var,dogru_kaynak,cevapli_bulamadim,cevapsiz_bulamadim,hakem_cevaplı_evet,hakem_cevapsız_evet,hakem_uydurma,beklenen_var
-2026-12-15,ilk sürüm (prompt v1),gemini-3-flash-preview,39,0.972,0.972,0.028,0.667,0.861,1.000,0.179,
-2026-12-15,"ilk sürüm (prompt v1), hakem dipnotları görüyor",gemini-3-flash-preview,39,0.972,0.972,0.028,0.667,0.972,1.000,0.000,
-2026-12-15,prompt v1 + query rewriting v1 (RRF),gemini-3-flash-preview,39,1.000,1.000,0.000,0.667,1.000,1.000,0.000,
-2026-12-15,"prompt v2 (tutar kuralı) + m.77 güncel tablo, 44 soru",gemini-3-flash-preview,44,1.000,1.000,0.000,0.667,1.000,1.000,0.000,1.000
+tarih,aciklama,model,soru_sayisi,kaynak_var,dogru_kaynak,cevapli_bulamadim,cevapsiz_bulamadim,hakem_cevaplı_evet,hakem_cevapsız_evet,hakem_uydurma,beklenen_var,tutar_kurali
+2026-12-15,ilk sürüm (prompt v1),gemini-3-flash-preview,39,0.972,0.972,0.028,0.667,0.861,1.000,0.179,,
+2026-12-15,"ilk sürüm (prompt v1), hakem dipnotları görüyor",gemini-3-flash-preview,39,0.972,0.972,0.028,0.667,0.972,1.000,0.000,,
+2026-12-15,prompt v1 + query rewriting v1 (RRF),gemini-3-flash-preview,39,1.000,1.000,0.000,0.667,1.000,1.000,0.000,,
+2026-12-15,"prompt v2 (tutar kuralı) + m.77 güncel tablo, 44 soru",gemini-3-flash-preview,44,1.000,1.000,0.000,0.667,1.000,1.000,0.000,1.000,
+2026-12-16,"prompt v3: tutar uyarısı her tutar için, kelimesi kelimesine",gemini-3-flash-preview,44,1.000,1.000,0.000,0.667,1.000,1.000,0.000,1.000,1.000

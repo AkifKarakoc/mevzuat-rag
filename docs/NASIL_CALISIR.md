@@ -279,7 +279,18 @@ embedding'e girmiyordu; burada, cevap üretilirken modele veriliyor.
 **Para tutarları kuralı:** Notlarda güncel tablo varsa tutar oradan verilir. Yoksa
 kanun metnindeki tutarın ardından sabit bir cümle yazılır: "(Bu, kanun metnindeki tutardır;
 güncel tutar farklı olabilir.)" Cümlenin sabit olması, ölçümde kodla kontrol edilebilmesi için
-(`TUTAR_UYARISI`, "bulamadım" cümlesindeki yaklaşımın aynısı).
+(`TUTAR_UYARISI`, "bulamadım" cümlesindeki yaklaşımın aynısı). Prompt v3 ayrıca cümlenin
+"kelimesi kelimesine" yazılmasını ve kuralın soruda sorulmayan, yan bilgi olarak geçen tutarlar
+için de geçerli olmasını ister.
+
+`eval/cevap_eval.py` içindeki `tutar_kontrolu`, bunu bütün cevaplarda ölçer:
+- `TUTAR_RE` cevaptaki tutarları yakalar: "3.973 TL", "450 Türk Lirası", yazıyla
+  "ikiyüzyirmi Türk Lirası", "30.000 (otuz bin) Türk Lirasının".
+- Tutar geçen her satırda ya sabit uyarı ya da tablo tarihi ("2026 ... itibaren") aranır.
+  Uyarı hemen sonraki dolu satırda da olabilir.
+- Satır bazında bakılır, çünkü cevaplar madde işaretli; bir satır ≈ bir bilgi.
+Sınırı: tarih geçen satırdaki tutarın gerçekten tablodan alındığını kontrol etmez; bunu
+"beklenen" alanlı test soruları (3.973, 3.922) ölçer.
 
 ### LangChain zinciri (LCEL)
 

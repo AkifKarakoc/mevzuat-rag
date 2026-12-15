@@ -14,6 +14,8 @@ Kullanım:
     - beklenen_var    : test setinde "beklenen" alanı olan sorularda, beklenen ifadeler cevapta
                         geçiyor mu? (ör. güncel ceza tutarı "3.973"; "@UYARI" = prompt'taki
                         "güncel tutar farklı olabilir" uyarısı)
+    - tutar_kurali    : BÜTÜN cevaplarda, para tutarı geçen satırların kaçında güncel tablo
+                        tarihi ("2026 ... itibaren") ya da sabit uyarı var? (prompt kural 5)
     - aramada_bulundu : doğru madde LLM'e verilen 5 madde arasında mıydı?
   Hakem LLM (--hakem): cevabı, doğru maddenin metniyle karşılaştırıp puanlar:
     - dogru   : evet / kismen / hayir
@@ -50,6 +52,29 @@ def beklenen_var(cevap: str, beklenen: list[str]) -> bool:
     duz = cevap.replace(".", "").lower()
     return all((TUTAR_UYARISI if b == "@UYARI" else b).replace(".", "").lower() in duz
                for b in beklenen)
+
+# Cevaptaki para tutarları: "3.973 TL", "450 Türk Lirası", "ikiyüzyirmi Türk Lirası",
+# "30.000 (otuz bin) Türk Lirasının". Sayı yazıyla da yazılabildiği için sayı kelimeleri de var.
+_SAYI_KELIME = ("bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|"
+                "yetmiş|seksen|doksan|yüz|bin|milyon")
+TUTAR_RE = re.compile(rf"(?:\d[\d.,]*|(?:(?:{_SAYI_KELIME})\s?)+)\s*(?:\([^)]*\)\s*)?"
+                      r"(?:TL\b|Türk\s+[Ll]ira|[Ll]ira)", re.I)
+# Tutarın güncel tablodan geldiğini gösteren ifade ("1/1/2026 tarihinden itibaren geçerli")
+TABLO_TARIHI_RE = re.compile(r"\b2026\b.{0,40}itibaren|itibaren.{0,40}\b2026\b")
+
+
+def tutar_kontrolu(cevap: str) -> tuple[int, list[str]]:
+    """Prompt kural 5: her tutar ya güncel tablodan (tarihiyle) verilmeli ya da hemen ardından
+    sabit uyarı gelmeli. Satır satır bakar (madde işaretli cevaplarda bir satır = bir bilgi);
+    uyarı tutarın satırında ya da hemen sonraki dolu satırda olabilir.
+    Döner: (tutar geçen satır sayısı, kurala uymayan satırlar)."""
+    satirlar = [s for s in cevap.replace("**", "").splitlines() if s.strip()]
+    uygun = lambda s: TUTAR_UYARISI in s.lower() or TABLO_TARIHI_RE.search(s)  # noqa: E731
+    tutarli = [i for i, s in enumerate(satirlar) if TUTAR_RE.search(s)]
+    eksik = [satirlar[i].strip() for i in tutarli
+             if not uygun(satirlar[i]) and not (i + 1 < len(satirlar) and uygun(satirlar[i + 1]))]
+    return len(tutarli), eksik
+
 
 # Cevaptaki kaynakları yakalar: [İş K. m.15], [TKHK m.48, Not 14], [İş K. ek m.2], [İş K. m.112/a]
 KAYNAK_RE = re.compile(r"(İş K\.|TKHK|KVKK)\s+(geçici m\.|ek m\.|m\.)\s*(\d+(?:/[A-Z])?)")
@@ -182,6 +207,7 @@ def main():
                 "bulamadim": BULAMADIM in cevap,
                 "aramada_bulundu": bool(set(verilen) & set(s["dogru"])),
             }
+            kayit["tutar_satiri"], kayit["tutar_eksik"] = tutar_kontrolu(cevap)
             if s.get("beklenen"):
                 kayit["beklenen"] = s["beklenen"]
                 kayit["beklenen_var"] = beklenen_var(cevap, s["beklenen"])
@@ -236,6 +262,19 @@ def ozetle(sonuclar, hakem_acik) -> dict:
         for k in beklenenli:
             if not k["beklenen_var"]:
                 print(f"  [eksik: {k['beklenen']}] {k['soru']}")
+
+    # Tutar kuralı (prompt kural 5) bütün cevaplarda: test sorusu olsun olmasın
+    for k in sonuclar:  # kayıtlı dosyalar (--hakem-dosya) için de hesapla
+        if "tutar_satiri" not in k:
+            k["tutar_satiri"], k["tutar_eksik"] = tutar_kontrolu(k["cevap"])
+    tutar_sayisi = sum(k["tutar_satiri"] for k in sonuclar)
+    if tutar_sayisi:
+        eksik = [(k["soru"], e) for k in sonuclar for e in k["tutar_eksik"]]
+        ozet["tutar_kurali"] = 1 - len(eksik) / tutar_sayisi
+        print(f"=== Tutar geçen satır: {tutar_sayisi} (bütün cevaplarda) ===")
+        print(f"Güncel tablo tarihi ya da uyarı var: {tutar_sayisi - len(eksik)}/{tutar_sayisi}")
+        for soru, e in eksik:
+            print(f"  [uyarısız tutar] {soru}\n      {e[:160]}")
 
     # Hata nerede? Arama mı kaçırdı, yoksa LLM mi?
     arama_hatasi = [k for k in cevapli if not k["aramada_bulundu"]]

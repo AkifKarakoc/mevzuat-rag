@@ -165,7 +165,9 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 ```
 
 - **Kod tabanlı kontroller** (ücretsiz, kesin): kaynak gösterildi mi, doğru madde kaynak gösterildi mi,
-  "bulamadım" dendi mi, doğru madde LLM'e hiç verildi mi (hata aramada mı üretimde mi?).
+  "bulamadım" dendi mi, doğru madde LLM'e hiç verildi mi (hata aramada mı üretimde mi?),
+  ve **tutar kuralı**: bütün cevaplarda para tutarı geçen her satırda güncel tablo tarihi
+  ("2026 ... itibaren") ya da sabit uyarı var mı (uyarı hemen sonraki satırda da olabilir).
 - **Hakem LLM** (isteğe bağlı): cevabı doğru maddenin metniyle karşılaştırıp doğru/kısmen/hayır ve
   uydurma var/yok kararı verir. Hakem, cevabı üreten modelin aynısıdır.
 - Dakikada 10 istek sınırına göre çağrılar otomatik yavaşlatılır; 429 hatasında beklenip tekrar denenir.
@@ -175,12 +177,26 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 | Prompt v1 | 97% | 97% (35/36) | 67% (2/3) | 97% (35/36) | 0/39 |
 | Prompt v1 + query rewriting (RRF) | 100% | **100% (36/36)** | 67% (2/3) | 100% (36/36) | 0/39 |
 | Prompt v2 (tutar kuralı) + m.77 güncel tablo, 44 soru | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
+| Prompt v3 (uyarı her tutarda, kelimesi kelimesine) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 
 Ceza tutarı soruları (prompt v2): beklenen ifade 5/5 cevapta var. TKHK sorularında 2026
 tutarları (3.973 TL, 3.922 TL) tarihleriyle veriliyor; İş Kanunu, KVKK ve hakem heyeti
-sınırında tutar uyarıyla veriliyor. **Bilinen sınır:** test sorusu olmayan cevaplarda kural
-tutarsız uygulanıyor. Tutar geçen diğer 9 cevabın 6'sında uyarı var, 3'ünde yok (hakem heyeti
-sınırı, KVKK m.18 ceza aralığı). Kod kontrolü yalnızca `beklenen` alanı olan soruları ölçüyor.
+sınırında tutar uyarıyla veriliyor.
+
+Tutar kuralı, bütün cevaplarda (test sorusu olmayanlar dahil), tutar geçen satır bazında:
+
+| Prompt | Çalıştırma 1 | Çalıştırma 2 | Toplam |
+|---|---|---|---|
+| v2 | 11/12 | 12/12 | 23/24 |
+| v3 | 14/14 | 13/13 | 27/27 |
+
+v2'deki tek eksik, uyarının sabit cümle yerine başka sözcüklerle yazılmasıydı ("güncel sınır her
+yıl ... artırılmaktadır"): bilgi doğru, ama kodla kontrol edilemez. v3 promptu cümlenin kelimesi
+kelimesine yazılmasını ve kuralın yan bilgi olarak geçen tutarlar için de geçerli olmasını istiyor.
+**Dürüst not:** fark 1 satır; 24 ve 27 satırlık örnekte bu, v3'ün daha iyi olduğunu kanıtlamaz.
+v3'ün değeri, kuralı açık yazması ve artık bütün cevapların ölçülmesi. (Önceki sürümde burada
+"9 cevabın 3'ünde uyarı yok" yazıyordu; o sayı v2 dışı bir çalıştırmadan elle sayılmıştı ve
+yanlıştı. Kod kontrolü yazılınca düzeltildi. Elle sayım yerine kod kontrolü bunun için var.)
 
 - Prompt v1'deki tek başarısız cevaplı soru (kapıdan satış) bir **arama hatasıydı**: doğru madde
   LLM'e hiç verilmedi, model uydurmak yerine "bulamadım" dedi. Query rewriting'den sonra m.47
@@ -238,7 +254,8 @@ Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırm
 - [x] LLM ile cevap üretme (LangChain + Gemini; kaynak göstererek, cevap yoksa "bulamadım" diyerek)
 - [x] Cevap kalitesini ölçme (kod tabanlı kontroller + LLM-as-judge)
 - [x] Query rewriting (günlük dil -> hukuki terim, RRF ile birleştirme)
-- [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın
+- [x] Tutar uyarısını bütün cevaplarda ölçmek ve uygulatmak (prompt v3)
+- [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın (ör. "Kıdem tazminatı nasıl hesaplanır?" cevabına KVKK m.27 katılıyor)
 - [x] Güncel idari para cezası tablosunu (TKHK m.77 eki) maddeye bağlamak; tutar uyarısı
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking
