@@ -1,0 +1,2 @@
+tarih,aciklama,soru_sayisi,recall@1,recall@3,recall@5,mrr
+2026-12-15,başlangıç (baseline),36,0.833,0.917,0.944,0.885
