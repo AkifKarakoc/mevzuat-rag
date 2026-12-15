@@ -36,12 +36,111 @@ def turkce_buyuk(s: str) -> str:
     return s.replace("i", "İ").upper()
 
 
-def pdf_metni(yol: Path) -> str:
+GOVDE_MIN_PUNTO = 11.5  # kanun metni 12 punto; dipnotlar 11 punto italik, dipnot işaretleri 7-8 punto
+
+
+def _punto(cm, tm, font_boyutu) -> float:
+    # Gerçek yazı boyutu = font boyutu x metin matrisi ölçeği x sayfa (cm) ölçeği
+    return font_boyutu * abs(tm[3] or 1) * abs(cm[3] or 1)
+
+
+DIPNOT_NO_MAKS_PUNTO = 9.0  # dipnot numaraları 6.5-8 punto
+
+# Metin içindeki dipnot işaretleri, kanun metninde şu yer tutucuyla işaretlenir: "aykırılık⟦34⟧"
+ISARET_RE = re.compile(r"⟦(\d+)⟧")
+
+
+def sayfa_ayristir(sayfa, dipnotlar: dict, durum: dict) -> str:
+    """Sayfayı kanun metni ve dipnotlar olarak ikiye ayırır.
+
+    Dipnotları regex'le tahmin etmek yerine PDF'in kendi bilgisini kullanıyoruz:
+    pypdf her metin parçası için yazı boyutunu ve fontu veriyor.
+      - 12 punto düz yazı          -> kanun metni
+      - 7-8 punto rakam (metinde)  -> dipnot işareti, metne ⟦n⟧ olarak konur
+      - 7-8 punto rakam (sayfa altı) + 11 punto italik -> n numaralı dipnotun metni
+    Dönüş: işaretli kanun metni. Dipnotlar `dipnotlar` sözlüğüne {numara: metin} eklenir.
+    `durum` sayfalar arası taşınır (bir dipnot sonraki sayfada devam edebilir).
+    """
+    govde = []
+    bekleyen = None  # son düz küçük rakam: (govde'deki yeri, numara, y konumu)
+
+    def dipnot_baslat(no):
+        durum["aktif"] = no
+        dipnotlar[no] = ""
+
+    def ziyaretci(text, cm, tm, font_dict, font_size):
+        nonlocal bekleyen
+        if not text.strip():
+            govde.append(text)
+            if durum["aktif"]:
+                dipnotlar[durum["aktif"]] += " "
+            return
+        italik = "Italic" in (font_dict or {}).get("/BaseFont", "")
+        punto = _punto(cm, tm, font_size)
+        rakam = text.strip().isdigit()
+
+        y = tm[5] * abs(cm[3] or 1) + cm[5]
+
+        if punto >= GOVDE_MIN_PUNTO and not italik:          # kanun metni
+            govde.append(text)
+            bekleyen = None
+        elif punto < DIPNOT_NO_MAKS_PUNTO and rakam:
+            if italik:                                       # italik küçük rakam: kesin dipnot no
+                dipnot_baslat(text.strip())
+                bekleyen = None
+            else:  # düz küçük rakam: metin içi işaret mi, dipnot no mu? Şimdilik işaret say.
+                govde.append(f"⟦{text.strip()}⟧")
+                bekleyen = (len(govde) - 1, text.strip(), y)
+        elif italik and punto < GOVDE_MIN_PUNTO:             # dipnot metni
+            # Düz küçük rakamdan hemen sonra AYNI SATIRDA dipnot metni geliyorsa o rakam
+            # dipnot numarasıydı (ölçülen fark 3.5-4 punto). Metin içi işaretle sayfa altı
+            # dipnot arasında ise 30+ punto var.
+            if bekleyen and abs(bekleyen[2] - y) < 10:
+                govde[bekleyen[0]] = ""
+                dipnot_baslat(bekleyen[1])
+            bekleyen = None
+            if durum["aktif"]:
+                dipnotlar[durum["aktif"]] += text
+            else:
+                durum.setdefault("sahipsiz", []).append(text)
+        # geri kalanı (ör. ek tablodaki 12 punto italik açıklama) atılır
+
+    sayfa.extract_text(visitor_text=ziyaretci)
+    return "".join(govde)
+
+
+def pdf_metni(yol: Path):
+    """PDF'i okur. Dönüş: (işaretli kanun metni, {dipnot_no: dipnot metni})"""
     reader = PdfReader(yol)
-    metin = "\n".join(sayfa.extract_text() or "" for sayfa in reader.pages)
+    dipnotlar, durum = {}, {"aktif": None}
+    metin = "\n".join(sayfa_ayristir(sayfa, dipnotlar, durum) for sayfa in reader.pages)
     metin = re.sub(r"[ \t]+", " ", metin)        # fazla boşlukları sadeleştir
     metin = re.sub(r"-\n(?=[a-zçğıöşü])", "", metin)  # satır sonu tirelemesini birleştir
-    return metin
+    metin = re.sub(r"\n[ \t]*(?=\n)", "", metin)  # dipnotlardan kalan boş satırları sil
+    dipnotlar = {no: " ".join(t.split()) for no, t in dipnotlar.items()}
+    if durum.get("sahipsiz"):
+        print(f"[uyarı] {yol.name}: numarasız dipnot metni: {''.join(durum['sahipsiz'])[:80]!r}")
+    return metin, dipnotlar
+
+
+def isareti_coz(isaret: str, mevcut: dict) -> list:
+    """Yan yana dipnot işaretleri PDF'ten tek parça gelebilir: "252627" -> 25, 26, 27.
+    Dipnotlar ardışık numaralı olduğu için, mevcut numaralarla ardışık bir bölünme ararız."""
+    if isaret in mevcut:
+        return [isaret]
+    for i in range(1, len(isaret)):
+        dizi, kalan = [isaret[:i]], isaret[i:]
+        if dizi[0] not in mevcut:
+            continue
+        while kalan:
+            sonraki = str(int(dizi[-1]) + 1)
+            if not (kalan.startswith(sonraki) and sonraki in mevcut):
+                break
+            dizi.append(sonraki)
+            kalan = kalan[len(sonraki):]
+        if not kalan:
+            return dizi
+    return []  # çözülemedi
 
 
 def baslik_dahil_bas(metin: str, bas: int) -> int:
@@ -127,9 +226,21 @@ def main():
             if not yol.exists():
                 print(f"[uyarı] {yol.name} yok, önce download.py çalıştır")
                 continue
-            metin = pdf_metni(yol)
-            sayac = 0
+            metin, dipnotlar = pdf_metni(yol)
+            sayac, bagli, cozulemeyen = 0, set(), []
             for madde_no, madde_metni in maddelere_bol(metin):
+                # Maddedeki dipnot işaretlerini topla, notları bağla, işaretleri metinden sil
+                notlar = []
+                for isaret in ISARET_RE.findall(madde_metni):
+                    numaralar = isareti_coz(isaret, dipnotlar)
+                    if not numaralar:
+                        cozulemeyen.append(f"m.{madde_no}:{isaret}")
+                    for n in numaralar:
+                        if n not in bagli:
+                            notlar.append(f"[{n}] {dipnotlar[n]}")
+                            bagli.add(n)
+                madde_metni = ISARET_RE.sub("", madde_metni)
+
                 baslik, govde = baslik_ayir(madde_metni)
                 etiket = baglam_etiketi(ad, madde_no, baslik)
                 for j, parca in enumerate(uzunsa_bol(govde)):
@@ -141,10 +252,17 @@ def main():
                         "baslik": baslik,
                         "parca": j,
                         "metin": f"{etiket}\n{parca}",
+                        # Dipnotlar embedding'e girmez (aramayı bozmasın) ama cevap üretirken
+                        # LLM'e verilir: değişiklik geçmişi, Anayasa Mahkemesi iptal kararları vb.
+                        "notlar": notlar,
                     }
                     f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
                     sayac += 1
-            print(f"{ad}: {len(metin):,} karakter -> {sayac} parça")
+            yetim = sorted(set(dipnotlar) - bagli, key=int)
+            print(f"{ad}: {len(metin):,} karakter -> {sayac} parça | "
+                  f"{len(dipnotlar)} dipnot, {len(bagli)} bağlandı"
+                  + (f", bağlanamayan: {yetim}" if yetim else "")
+                  + (f", çözülemeyen işaret: {cozulemeyen}" if cozulemeyen else ""))
             toplam += sayac
     print(f"\nToplam {toplam} parça -> {CIKTI.relative_to(KOK)}")
 

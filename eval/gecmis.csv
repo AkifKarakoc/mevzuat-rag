@@ -1,3 +1,5 @@
 tarih,aciklama,soru_sayisi,recall@1,recall@3,recall@5,mrr
 2026-12-15,başlangıç (baseline),36,0.833,0.917,0.944,0.885
 2026-12-15,alt parçalara bağlam etiketi + sınırda kesme,36,0.861,0.917,0.944,0.903
+2026-12-15,dipnot temizliği (yazı boyutuna göre),36,0.833,0.917,0.944,0.884
+2026-12-15,dipnotlar metinden ayrılıp maddeye not olarak bağlandı,36,0.833,0.917,0.944,0.884
