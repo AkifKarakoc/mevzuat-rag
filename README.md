@@ -122,6 +122,47 @@ maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
 
 Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 
+### Cevap değerlendirmesi
+
+`eval.py` aramayı, [eval/cevap_eval.py](eval/cevap_eval.py) üretilen cevapları ölçer:
+
+```powershell
+.\.venv\Scripts\python.exe eval\cevap_eval.py                     # kod tabanlı kontroller (~36 çağrı, ~4 dk)
+.\.venv\Scripts\python.exe eval\cevap_eval.py --hakem --kaydet "x" # + hakem LLM (~78 çağrı, ~8 dk)
+.\.venv\Scripts\python.exe eval\cevap_eval.py --hakem-dosya eval\cevap_sonuclari\<dosya>.jsonl  # kayıtlı cevapları yeniden puanla
+```
+
+- **Kod tabanlı kontroller** (ücretsiz, kesin): kaynak gösterildi mi, doğru madde kaynak gösterildi mi,
+  "bulamadım" dendi mi, doğru madde LLM'e hiç verildi mi (hata aramada mı üretimde mi?).
+- **Hakem LLM** (isteğe bağlı): cevabı doğru maddenin metniyle karşılaştırıp doğru/kısmen/hayır ve
+  uydurma var/yok kararı verir. Hakem, cevabı üreten modelin aynısıdır.
+- Dakikada 10 istek sınırına göre çağrılar otomatik yavaşlatılır; 429 hatasında beklenip tekrar denenir.
+
+| Sürüm | Kaynak gösterdi | Doğru madde kaynak | Cevapsız soruda "bulamadım" | Hakem: doğru | Hakem: uydurma |
+|---|---|---|---|---|---|
+| Prompt v1 | 97% | 97% (35/36) | 67% (2/3) | 97% (35/36) | 0/39 |
+
+- Tek başarısız cevaplı soru (kapıdan satış) bir **arama hatası**: doğru madde LLM'e hiç verilmedi;
+  model uydurmak yerine "bulamadım" dedi.
+- Cevapsız 3 sorunun 2'sinde tam "bulamadım" cümlesi; kıdem sorusunda genel formülün
+  kaynaklarda olmadığını açıkça söyledi ama ilgili özel durumları sıraladı.
+
+#### Hakem neden tek başına yeterli değil
+
+1. **İlk sürümde ölçüm hatası:** hakeme dipnotlar verilmemişti; dipnotlardan alınan doğru bilgiler
+   (Anayasa Mahkemesi kararları, tarihler) 7 cevapta "uydurma" sayıldı. Hakem, üreticinin gördüğü
+   bağlamın aynısını görecek şekilde düzeltildi; uydurma 7/39 → 0/39.
+2. **Hakemin kaçırdıkları (elle kontrolde bulundu):**
+   - *Eski ceza tutarı:* fiyat etiketi sorusunda 2.200 TL cezası kanun metninde yazıyor, ama m.77'nin
+     dipnotu güncel (2026) tutarların PDF sonundaki tabloda olduğunu söylüyor; o tablo `ingest.py`'de
+     kesildiği için model güncel tutara erişemedi. Hakem "evet" dedi.
+   - *İlgisiz bilgi:* bazı cevaplar soruyla ilgisiz maddeleri de anlatıyor (ör. KVKK sorusunda İş
+     Kanunu'ndaki özlük dosyası). Talimat bunu "kısmen" saymasını istese de hakem "evet" dedi.
+   Sonuç: hakem kaba bir filtre; "evet" demediği cevaplar ve rastgele örnekler elle kontrol edilmeli.
+
+Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırmanın cevapları:
+[eval/cevap_sonuclari/](eval/cevap_sonuclari/)
+
 ### Öğrenilenler
 
 - **Benzerlik skoru "cevap var mı?" sorusunu cevaplayamaz.** "Kıdem tazminatı nasıl hesaplanır?"
@@ -146,7 +187,9 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 - [x] Dipnotları metinden ayırıp maddeye not olarak bağlama
 - [x] Sonuçları madde bazında tekilleştirme
 - [x] LLM ile cevap üretme (LangChain + Gemini; kaynak göstererek, cevap yoksa "bulamadım" diyerek)
-- [ ] Cevap kalitesini ölçme (LLM-as-judge)
+- [x] Cevap kalitesini ölçme (kod tabanlı kontroller + LLM-as-judge)
+- [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın
+- [ ] Güncel idari para cezası tablolarını (m.77 eki) veriye eklemek
 - [ ] Query rewriting (günlük dil -> hukuki terim)
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking

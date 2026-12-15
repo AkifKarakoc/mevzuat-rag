@@ -80,7 +80,8 @@ def madde_tamami(kol, meta) -> str:
     return f"{etiket}\n{govde}"
 
 
-def zincir_kur():
+def zincir_kur(llm_dondur: bool = False):
+    """RAG zincirini kurar. llm_dondur=True ise (zincir, llm) döner (ölçümde hakem için)."""
     load_dotenv(Path(__file__).parent / ".env")
     anahtar = os.getenv("GOOGLE_API_KEY")
     if not anahtar:
@@ -93,7 +94,8 @@ def zincir_kur():
     def bul(soru: str) -> list[dict]:
         sonuclar = []
         for meta, _, skor in ara(emb_model, kol, soru, k=K):
-            sonuclar.append({"kaynak": kaynak_adi(meta), "baslik": meta.get("baslik", ""),
+            sonuclar.append({"kimlik": f"{meta['kanun_no']}:{meta['madde']}",
+                             "kaynak": kaynak_adi(meta), "baslik": meta.get("baslik", ""),
                              "skor": skor, "metin": madde_tamami(kol, meta),
                              "notlar": meta.get("notlar", "")})
         return sonuclar
@@ -114,10 +116,11 @@ def zincir_kur():
         | llm
         | StrOutputParser()
     )
-    return (
+    zincir = (
         RunnablePassthrough.assign(kaynaklar=RunnableLambda(lambda x: bul(x["soru"])))
         | RunnablePassthrough.assign(cevap=cevap_zinciri)
     )
+    return (zincir, llm) if llm_dondur else zincir
 
 
 def yazdir(sonuc: dict):

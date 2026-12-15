@@ -1,0 +1,242 @@
+"""Üretilen CEVAPLARIN kalitesini ölçer (eval.py ise yalnızca ARAMAYI ölçer).
+
+Kullanım:
+    python eval/cevap_eval.py                         # kod tabanlı kontroller (~36 LLM çağrısı)
+    python eval/cevap_eval.py --hakem                 # + hakem LLM (~72 çağrı)
+    python eval/cevap_eval.py --hakem --kaydet "açıklama"
+    python eval/cevap_eval.py --limit 3               # ilk 3 soruyla hızlı deneme
+
+İki tür kontrol:
+  Kod tabanlı (ücretsiz, anında):
+    - kaynak_var      : cevapta [İş K. m.15] gibi bir kaynak var mı?
+    - dogru_kaynak    : gösterilen kaynaklardan biri test setindeki doğru madde mi?
+    - bulamadim       : model "cevabını bulamadım" dedi mi?
+    - aramada_bulundu : doğru madde LLM'e verilen 5 madde arasında mıydı?
+  Hakem LLM (--hakem): cevabı, doğru maddenin metniyle karşılaştırıp puanlar:
+    - dogru   : evet / kismen / hayir
+    - uydurma : cevapta kaynaklarda olmayan bir iddia var mı?
+  Not: Hakem, cevabı üreten modelin aynısı. Kendi cevabına karşı hoşgörülü olabilir
+  (self-preference bias); sonuçlar bu çekinceyle okunmalı.
+"""
+import csv
+import datetime as dt
+import json
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Literal
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from pydantic import BaseModel, Field  # noqa: E402
+
+from embed import koleksiyon_al  # noqa: E402
+from rag import LLM_MODEL, madde_tamami, zincir_kur  # noqa: E402
+
+KLASOR = Path(__file__).parent
+TEST_SETI = KLASOR / "test_seti.json"
+GECMIS = KLASOR / "cevap_gecmis.csv"
+SONUC_DIR = KLASOR / "cevap_sonuclari"
+
+DAKIKADA_ISTEK = 10  # express mode sınırı (dokümana göre); aşılırsa 429 hatası gelir
+BULAMADIM = "cevabını bulamadım"
+
+# Cevaptaki kaynakları yakalar: [İş K. m.15], [TKHK m.48, Not 14], [İş K. ek m.2], [İş K. m.112/a]
+KAYNAK_RE = re.compile(r"(İş K\.|TKHK|KVKK)\s+(geçici m\.|ek m\.|m\.)\s*(\d+(?:/[A-Z])?)")
+KANUN_NO = {"İş K.": "4857", "TKHK": "6502", "KVKK": "6698"}
+ON_EK = {"geçici m.": "GEÇİCİ ", "ek m.": "EK ", "m.": ""}
+
+
+class HizSiniri:
+    """Çağrılar arasında en az 60/DAKIKADA_ISTEK saniye bırakır."""
+    def __init__(self, dakikada: int):
+        self.aralik, self.son = 60 / dakikada, 0.0
+
+    def bekle(self):
+        gecen = time.time() - self.son
+        if gecen < self.aralik:
+            time.sleep(self.aralik - gecen)
+        self.son = time.time()
+
+
+def tekrar_dene(fn, deneme=4):
+    """429 (hız sınırı) gelirse bekleyip tekrar dener."""
+    for i in range(deneme):
+        try:
+            return fn()
+        except Exception as e:
+            if ("429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)) and i < deneme - 1:
+                bekleme = 20 * (i + 1)
+                print(f"    hız sınırı, {bekleme} sn bekleniyor...", flush=True)
+                time.sleep(bekleme)
+            else:
+                raise
+
+
+def kaynaklari_cikar(cevap: str) -> set:
+    return {f"{KANUN_NO[k]}:{ON_EK[t]}{n}" for k, t, n in KAYNAK_RE.findall(cevap)}
+
+
+class HakemKarari(BaseModel):
+    dogru: Literal["evet", "kismen", "hayir"] = Field(
+        description="Cevap soruyu doğru cevaplıyor mu? (cevapsız sorular için: doğru davrandı mı?)")
+    uydurma: bool = Field(description="Cevapta kaynak metinlerde dayanağı olmayan bir iddia var mı?")
+    aciklama: str = Field(description="Kararın tek cümlelik gerekçesi")
+
+
+HAKEM_TALIMATI = """Bir hukuk soru-cevap sisteminin cevabını değerlendiriyorsun.
+Sana soru, sistemin cevabı ve REFERANS kanun maddeleri verilecek. Yalnızca referans metne göre karar ver.
+
+dogru:
+- Referans madde verildiyse: "evet" = cevap soruyu referansa uygun ve eksiksiz cevaplıyor;
+  "kismen" = doğru ama önemli bir eksik var ya da gereksiz/ilgisiz bilgiyle karışık;
+  "hayir" = yanlış, referansla çelişiyor veya "bulamadım" dedi.
+- Referans madde verilmediyse (cevabı veride olmayan soru): "evet" = sistem cevabı bulamadığını
+  açıkça söyledi ve uydurmadı; "kismen" = bulamadığını söyledi ama ilgisiz ayrıntılarla uzattı;
+  "hayir" = soruyu cevaplıyormuş gibi yaptı.
+uydurma: Cevapta, SİSTEME VERİLEN KAYNAKLARDA dayanağı olmayan bir iddia (sayı, süre, hak) varsa true."""
+
+
+def madde_metni_notlu(kol, kimlik: str) -> str:
+    """Bir maddenin, cevap üreticisinin gördüğü haliyle metni: madde tamamı + NOTLAR."""
+    kanun_no, madde = kimlik.split(":", 1)
+    meta = {"kanun_no": kanun_no, "madde": madde}
+    ilk = kol.get(where={"$and": [{"kanun_no": kanun_no}, {"madde": madde}, {"parca": 0}]},
+                  include=["metadatas"])
+    notlar = ilk["metadatas"][0].get("notlar", "") if ilk["metadatas"] else ""
+    return f"{madde_tamami(kol, meta)}\nNOTLAR:\n{notlar or '(yok)'}"
+
+
+def hakeme_sor(hakem, kol, sinir, kayit: dict):
+    """Hakem, cevap üreticisinin gördüğü bağlamın AYNISINI (madde + dipnotlar) görmeli;
+    yoksa notlardan gelen doğru bilgileri 'uydurma' sayar (ilk sürümde yapılan hata)."""
+    referans = "\n\n".join(madde_metni_notlu(kol, m) for m in kayit["dogru_maddeler"]) \
+        or "(Referans madde yok: bu sorunun cevabı veride bulunmuyor.)"
+    verilen = "\n\n".join(madde_metni_notlu(kol, m) for m in kayit["verilen_maddeler"])
+    mesaj = [("system", HAKEM_TALIMATI),
+             ("human", f"SORU: {kayit['soru']}\n\nSİSTEMİN CEVABI:\n{kayit['cevap']}\n\n"
+                       f"REFERANS MADDELER:\n{referans}\n\n"
+                       f"SİSTEME VERİLEN KAYNAKLAR (uydurma kontrolü için):\n{verilen}")]
+    sinir.bekle()
+    karar = tekrar_dene(lambda: hakem.invoke(mesaj))
+    kayit.update(hakem_dogru=karar.dogru, hakem_uydurma=karar.uydurma, hakem_aciklama=karar.aciklama)
+
+
+def satir_yazdir(i, n, kayit, hakem_acik):
+    if kayit["cevapli"]:
+        durum = "✓" if kayit["dogru_kaynak"] else "·"
+    else:
+        durum = "✓" if kayit["bulamadim"] else "·"
+    hk = (f" hakem={kayit['hakem_dogru']}{' UYDURMA' if kayit['hakem_uydurma'] else ''}"
+          if hakem_acik else "")
+    print(f"[{i:2}/{n}] {durum}{hk}  {kayit['soru'][:65]}", flush=True)
+
+
+def main():
+    args = sys.argv[1:]
+    hakem_acik = "--hakem" in args or "--hakem-dosya" in args
+    aciklama = args[args.index("--kaydet") + 1] if "--kaydet" in args else None
+    limit = int(args[args.index("--limit") + 1]) if "--limit" in args else None
+    # --hakem-dosya X.jsonl: cevapları yeniden üretmeden, kayıtlı cevapları hakemden geçir
+    dosya = args[args.index("--hakem-dosya") + 1] if "--hakem-dosya" in args else None
+
+    zincir, llm = zincir_kur(llm_dondur=True)
+    kol = koleksiyon_al()
+    hakem = llm.with_structured_output(HakemKarari) if hakem_acik else None
+    sinir = HizSiniri(DAKIKADA_ISTEK)
+
+    if dosya:
+        sonuclar = [json.loads(l) for l in Path(dosya).read_text(encoding="utf-8").splitlines()][:limit]
+        print(f"{len(sonuclar)} kayıtlı cevap hakemden geçiriliyor (~{len(sonuclar)} çağrı)\n")
+        for i, kayit in enumerate(sonuclar, 1):
+            hakeme_sor(hakem, kol, sinir, kayit)
+            satir_yazdir(i, len(sonuclar), kayit, True)
+    else:
+        sorular = json.loads(TEST_SETI.read_text(encoding="utf-8"))[:limit]
+        cagri = len(sorular) * (2 if hakem_acik else 1)
+        print(f"{len(sorular)} soru, ~{cagri} LLM çağrısı, "
+              f"en az ~{cagri * 60 / DAKIKADA_ISTEK / 60:.1f} dk\n")
+        sonuclar = []
+        for i, s in enumerate(sorular, 1):
+            sinir.bekle()
+            r = tekrar_dene(lambda: zincir.invoke({"soru": s["soru"]}))
+            cevap = r["cevap"]
+            verilen = [k["kimlik"] for k in r["kaynaklar"]]
+            gosterilen = kaynaklari_cikar(cevap)
+            kayit = {
+                "soru": s["soru"], "dogru_maddeler": s["dogru"], "cevap": cevap,
+                "verilen_maddeler": verilen, "gosterilen_kaynaklar": sorted(gosterilen),
+                "cevapli": bool(s["dogru"]),
+                "kaynak_var": bool(gosterilen),
+                "dogru_kaynak": bool(gosterilen & set(s["dogru"])),
+                "bulamadim": BULAMADIM in cevap,
+                "aramada_bulundu": bool(set(verilen) & set(s["dogru"])),
+            }
+            if hakem:
+                hakeme_sor(hakem, kol, sinir, kayit)
+            sonuclar.append(kayit)
+            satir_yazdir(i, len(sorular), kayit, hakem_acik)
+
+    ozet = ozetle(sonuclar, hakem_acik)
+    SONUC_DIR.mkdir(exist_ok=True)
+    zaman = dt.datetime.now().strftime("%Y%m%d-%H%M")
+    (SONUC_DIR / f"{zaman}.jsonl").write_text(
+        "\n".join(json.dumps(k, ensure_ascii=False) for k in sonuclar), encoding="utf-8")
+    print(f"\nAyrıntılar: eval/cevap_sonuclari/{zaman}.jsonl")
+
+    if aciklama is not None:
+        yeni = not GECMIS.exists()
+        with GECMIS.open("a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if yeni:
+                w.writerow(["tarih", "aciklama", "model", "soru_sayisi", *ozet.keys()])
+            w.writerow([dt.date.today().isoformat(), aciklama, LLM_MODEL, len(sonuclar),
+                        *[f"{v:.3f}" if isinstance(v, float) else v for v in ozet.values()]])
+        print(f"Özet {GECMIS.relative_to(KLASOR.parent)} dosyasına eklendi.")
+
+
+def ozetle(sonuclar, hakem_acik) -> dict:
+    cevapli = [k for k in sonuclar if k["cevapli"]]
+    cevapsiz = [k for k in sonuclar if not k["cevapli"]]
+    oran = lambda liste, alan: sum(k[alan] for k in liste) / len(liste) if liste else 0.0  # noqa: E731
+
+    ozet = {
+        "kaynak_var": oran(cevapli, "kaynak_var"),
+        "dogru_kaynak": oran(cevapli, "dogru_kaynak"),
+        "cevapli_bulamadim": oran(cevapli, "bulamadim"),
+        "cevapsiz_bulamadim": oran(cevapsiz, "bulamadim"),
+    }
+    print(f"\n=== {len(cevapli)} cevaplı soru ===")
+    print(f"Kaynak gösterdi           : {ozet['kaynak_var']:.0%}")
+    print(f"Doğru maddeyi kaynak gösterdi: {ozet['dogru_kaynak']:.0%}")
+    print(f"'Bulamadım' dedi (istenmez) : {ozet['cevapli_bulamadim']:.0%}")
+    print(f"=== {len(cevapsiz)} cevapsız soru ===")
+    print(f"'Bulamadım' dedi (istenen)  : {ozet['cevapsiz_bulamadim']:.0%}")
+
+    # Hata nerede? Arama mı kaçırdı, yoksa LLM mi?
+    arama_hatasi = [k for k in cevapli if not k["aramada_bulundu"]]
+    uretim_hatasi = [k for k in cevapli if k["aramada_bulundu"] and not k["dogru_kaynak"]]
+    print("\n--- Doğru maddeyi kaynak göstermeyen cevaplı sorular ---")
+    for k in arama_hatasi:
+        print(f"  [ARAMA hatası: doğru madde LLM'e hiç verilmedi] {k['soru']}")
+    for k in uretim_hatasi:
+        print(f"  [ÜRETİM: madde verildi ama kaynak gösterilmedi] {k['soru']}  "
+              f"(beklenen {k['dogru_maddeler']}, gösterilen {k['gosterilen_kaynaklar']})")
+
+    if hakem_acik:
+        for grup, liste in (("cevaplı", cevapli), ("cevapsız", cevapsiz)):
+            say = {d: sum(k["hakem_dogru"] == d for k in liste) for d in ("evet", "kismen", "hayir")}
+            ozet[f"hakem_{grup}_evet"] = say["evet"] / len(liste) if liste else 0.0
+            print(f"\nHakem ({grup}): evet {say['evet']}, kısmen {say['kismen']}, hayır {say['hayir']}")
+        ozet["hakem_uydurma"] = oran(sonuclar, "hakem_uydurma")
+        print(f"Hakem: uydurma içeren cevap {sum(k['hakem_uydurma'] for k in sonuclar)}/{len(sonuclar)}")
+        print("\n--- Hakemin 'evet' demediği cevaplar ---")
+        for k in sonuclar:
+            if k["hakem_dogru"] != "evet" or k["hakem_uydurma"]:
+                print(f"  [{k['hakem_dogru']}{', uydurma' if k['hakem_uydurma'] else ''}] "
+                      f"{k['soru']}\n      {k['hakem_aciklama']}")
+    return ozet
+
+
+if __name__ == "__main__":
+    main()
