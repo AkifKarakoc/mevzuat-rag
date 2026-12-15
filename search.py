@@ -23,11 +23,28 @@ ORNEK_SORULAR = [
 ]
 
 
-def ara(model, kol, soru: str, k: int = 5):
+ADAY_CARPANI = 4  # tekilleştirmeden sonra k sonuç kalsın diye k*4 parça çekilir
+
+
+def ara(model, kol, soru: str, k: int = 5, tekillestir: bool = True):
+    """Soruya en yakın k sonucu döndürür: (metadata, metin, benzerlik).
+
+    tekillestir=True: Uzun maddeler birden çok parçaya bölündüğü için aynı madde ilk
+    sonuçları kaplayabilir (ör. m.112'nin 3 parçası). Her maddeden yalnızca en yüksek
+    skorlu parçası tutulur; böylece k sonucun hepsi farklı maddeler olur.
+    """
     vektor = model.encode([soru], normalize_embeddings=True).tolist()
-    sonuc = kol.query(query_embeddings=vektor, n_results=k)
+    n = min(k * ADAY_CARPANI if tekillestir else k, kol.count())
+    sonuc = kol.query(query_embeddings=vektor, n_results=n)
+    goruldu = set()
     for meta, metin, mesafe in zip(sonuc["metadatas"][0], sonuc["documents"][0], sonuc["distances"][0]):
+        anahtar = (meta["kanun_no"], meta["madde"])
+        if tekillestir and anahtar in goruldu:
+            continue  # sonuçlar skora göre sıralı geldiği için ilk görülen en iyisidir
+        goruldu.add(anahtar)
         yield meta, metin, 1 - mesafe  # cosine benzerliği = 1 - cosine mesafesi
+        if len(goruldu) == k:
+            return
 
 
 def yazdir(model, kol, soru: str):

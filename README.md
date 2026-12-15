@@ -34,6 +34,8 @@ search.py     Soruya en yakın maddeleri bulur
 - **Embedding modeli:** [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), yerelde çalışan ve
   Türkçede iyi sonuç veren çok dilli bir model. API anahtarı gerekmez.
 - **Vektör veritabanı:** Chroma (yerel, cosine benzerliği).
+- **Tekilleştirme:** Uzun maddelerin birden çok parçası ilk sonuçları kaplamasın diye
+  k*4 parça çekilir ve her maddenin yalnızca en yüksek skorlu parçası tutulur.
 
 ## Kurulum
 
@@ -76,6 +78,7 @@ maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
 | Başlangıç | 83% | 92% | 94% | 0.885 |
 | Alt parçalara bağlam etiketi + sınırda kesme | 86% | 92% | 94% | 0.903 |
 | Dipnotlar metinden ayrılıp maddeye not olarak bağlandı | 83% | 92% | 94% | 0.884 |
+| Sonuçlar madde bazında tekilleştirildi | 83% | 94% | 97% | 0.889 |
 
 Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 
@@ -101,7 +104,8 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 - [x] Değerlendirme seti ve ölçüm (recall@k, MRR)
 - [x] Alt parçalara bağlam etiketi
 - [x] Dipnotları metinden ayırıp maddeye not olarak bağlama
-- [ ] Tekilleştirme, 1475 sayılı kanun
+- [x] Sonuçları madde bazında tekilleştirme
+- [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] LLM ile cevap üretme (kaynak göstererek, cevap yoksa "bulamadım" diyerek)
 - [ ] Query rewriting (günlük dil -> hukuki terim)
 - [ ] Hybrid search (BM25 + vektör) ve reranking
