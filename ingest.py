@@ -74,13 +74,49 @@ def maddelere_bol(metin: str):
 
 
 def uzunsa_bol(metin: str):
+    """Uzun metni MAX_KARAKTER'lik parçalara böler. Kelimenin ortasından kesmemek için
+    pencerenin ikinci yarısında sırasıyla fıkra başı "(n)", cümle sonu, boşluk arar."""
     if len(metin) <= MAX_KARAKTER:
         return [metin]
-    parcalar, i = [], 0
-    while i < len(metin):
-        parcalar.append(metin[i:i + MAX_KARAKTER])
-        i += MAX_KARAKTER - ORTUSME
+    parcalar, bas = [], 0
+    while len(metin) - bas > MAX_KARAKTER:
+        pencere = metin[bas:bas + MAX_KARAKTER]
+        kes = bas + MAX_KARAKTER  # hiçbir sınır bulunamazsa
+        for desen, kayma in (("\n(", 0), (". ", 1), (" ", 0)):
+            i = pencere.rfind(desen, MAX_KARAKTER // 2)
+            if i != -1:
+                kes = bas + i + kayma
+                break
+        parcalar.append(metin[bas:kes].strip())
+        # Örtüşme: kesimden ORTUSME karakter geri git, bir sonraki kelime başına hizala
+        hedef = kes - ORTUSME
+        j = metin.find(" ", hedef, kes)
+        bas = j + 1 if j != -1 else hedef
+    parcalar.append(metin[bas:].strip())
     return parcalar
+
+
+def baslik_ayir(madde_metni: str):
+    """'Deneme süreli iş sözleşmesi\\nMadde 15 - ...' -> ('Deneme süreli iş sözleşmesi', 'Madde 15 - ...')"""
+    ilk, _, geri = madde_metni.partition("\n")
+    if MADDE_RE.match(ilk):  # başlıksız madde
+        return "", madde_metni
+    return ilk.strip(), geri.strip()
+
+
+def madde_adi(madde_no: str) -> str:
+    for on_ek, ad in (("GEÇİCİ ", "Geçici Madde "), ("EK ", "Ek Madde ")):
+        if madde_no.startswith(on_ek):
+            return ad + madde_no[len(on_ek):]
+    return "Madde " + madde_no
+
+
+def baglam_etiketi(kanun_adi: str, madde_no: str, baslik: str) -> str:
+    """Her parçanın başına eklenen etiket (contextual chunk header).
+    Alt parçalar böylece hangi kanunun hangi maddesine ait olduklarını 'bilir':
+        [Tüketicinin Korunması Hakkında Kanun - Madde 48: Mesafeli sözleşmeler]"""
+    etiket = f"{kanun_adi} - {madde_adi(madde_no)}"
+    return f"[{etiket}: {baslik}]" if baslik else f"[{etiket}]"
 
 
 def main():
@@ -94,14 +130,17 @@ def main():
             metin = pdf_metni(yol)
             sayac = 0
             for madde_no, madde_metni in maddelere_bol(metin):
-                for j, parca in enumerate(uzunsa_bol(madde_metni)):
+                baslik, govde = baslik_ayir(madde_metni)
+                etiket = baglam_etiketi(ad, madde_no, baslik)
+                for j, parca in enumerate(uzunsa_bol(govde)):
                     kayit = {
                         "id": f"{no}-m{madde_no}-{j}",
                         "kanun_no": no,
                         "kanun_adi": ad,
                         "madde": madde_no,
+                        "baslik": baslik,
                         "parca": j,
-                        "metin": parca,
+                        "metin": f"{etiket}\n{parca}",
                     }
                     f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
                     sayac += 1

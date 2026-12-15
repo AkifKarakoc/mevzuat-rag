@@ -19,7 +19,11 @@ search.py     Soruya en yakın maddeleri bulur
 
 - **Madde bazlı parçalama:** Sabit uzunlukta parçalar yerine her kanun maddesi bir parça.
   Madde başlığı da parçaya dahil ("Yıllık ücretli izin hakkı ve izin süreleri / Madde 53 - ...").
-  1500 karakteri aşan maddeler 200 karakter örtüşmeyle alt parçalara bölünür.
+  1500 karakteri aşan maddeler 200 karakter örtüşmeyle alt parçalara bölünür; kesim
+  fıkra başı, cümle sonu veya kelime sınırında yapılır.
+- **Bağlam etiketi (contextual chunk header):** Her parçanın başında
+  `[Tüketicinin Korunması Hakkında Kanun - Madde 48: Mesafeli sözleşmeler]` gibi bir etiket
+  bulunur. Böylece bir maddenin 3. alt parçası da hangi maddeye ait olduğunu "bilir".
 - **Embedding modeli:** [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), yerelde çalışan ve
   Türkçede iyi sonuç veren çok dilli bir model. API anahtarı gerekmez.
 - **Vektör veritabanı:** Chroma (yerel, cosine benzerliği).
@@ -51,11 +55,38 @@ python -m venv .venv
 
 Soldaki sayı soru ile madde arasındaki cosine benzerliğidir (güven olasılığı değildir).
 
+## Değerlendirme
+
+[eval/test_seti.json](eval/test_seti.json): günlük dille yazılmış 36 soru ve her birinin doğru
+maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
+
+```powershell
+.\.venv\Scripts\python.exe eval\eval.py --kaydet "açıklama"
+```
+
+| Değişiklik | recall@1 | recall@3 | recall@5 | MRR |
+|---|---|---|---|---|
+| Başlangıç | 83% | 92% | 94% | 0.885 |
+| Alt parçalara bağlam etiketi + sınırda kesme | 86% | 92% | 94% | 0.903 |
+
+Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
+
+### Öğrenilenler
+
+- **Benzerlik skoru "cevap var mı?" sorusunu cevaplayamaz.** "Kıdem tazminatı nasıl hesaplanır?"
+  sorusunun cevabı veride yok, ama en yüksek skoru (0.72), cevaplı soruların medyanından (0.69)
+  yüksek. Basit bir skor eşiği işe yaramaz; bu kararı LLM vermeli.
+- **Asıl zorluk kelime farkı.** Kullanıcı "iade" der, kanun "cayma hakkı" der. Soru hukuki terimle
+  sorulunca doğru madde açık farkla bulunuyor (0.73'e karşı 0.58), günlük dille sorulunca
+  kaçırılıyor. Çözüm adayı: LLM ile sorguyu hukuk diline çevirme (query rewriting).
+
 ## Yol haritası
 
 - [x] PDF indirme ve madde bazlı parçalama
 - [x] Embedding ve vektör araması
-- [ ] Değerlendirme seti ve ölçüm (recall@k)
-- [ ] Arama iyileştirmeleri: alt parçalara bağlam etiketi, tekilleştirme, dipnot temizliği, 1475 sayılı kanun
-- [ ] LLM ile cevap üretme (kaynak göstererek)
+- [x] Değerlendirme seti ve ölçüm (recall@k, MRR)
+- [x] Alt parçalara bağlam etiketi
+- [ ] Dipnot temizliği, tekilleştirme, 1475 sayılı kanun
+- [ ] LLM ile cevap üretme (kaynak göstererek, cevap yoksa "bulamadım" diyerek)
+- [ ] Query rewriting (günlük dil -> hukuki terim)
 - [ ] Hybrid search (BM25 + vektör) ve reranking

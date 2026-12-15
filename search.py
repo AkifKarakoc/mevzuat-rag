@@ -33,8 +33,9 @@ def ara(model, kol, soru: str, k: int = 5):
 def yazdir(model, kol, soru: str):
     print(f"\n### {soru}")
     for meta, metin, skor in ara(model, kol, soru):
-        baslik = metin.strip().split("\n")[0][:70]
-        print(f"  {skor:.3f}  {meta['kanun_adi'][:22]:22} m.{meta['madde']:<10} {baslik}")
+        baslik = (meta.get("baslik") or "(başlıksız)")[:60]
+        parca = f" (parça {meta['parca'] + 1})" if meta["parca"] else ""
+        print(f"  {skor:.3f}  {meta['kanun_adi'][:22]:22} m.{meta['madde']:<10} {baslik}{parca}")
 
 
 def main():

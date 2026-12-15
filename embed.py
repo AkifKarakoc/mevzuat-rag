@@ -58,7 +58,7 @@ def main():
         embeddings=vektorler.tolist(),
         documents=[k["metin"] for k in kayitlar],
         metadatas=[{"kanun_no": k["kanun_no"], "kanun_adi": k["kanun_adi"],
-                    "madde": k["madde"], "parca": k["parca"]} for k in kayitlar],
+                    "madde": k["madde"], "baslik": k["baslik"], "parca": k["parca"]} for k in kayitlar],
     )
     print(f"Chroma'ya {kol.count()} kayıt yüklendi -> {CHROMA_DIR.relative_to(KOK)}")
 
