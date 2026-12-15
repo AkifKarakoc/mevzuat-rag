@@ -11,6 +11,9 @@ Kullanım:
     - kaynak_var      : cevapta [İş K. m.15] gibi bir kaynak var mı?
     - dogru_kaynak    : gösterilen kaynaklardan biri test setindeki doğru madde mi?
     - bulamadim       : model "cevabını bulamadım" dedi mi?
+    - beklenen_var    : test setinde "beklenen" alanı olan sorularda, beklenen ifadeler cevapta
+                        geçiyor mu? (ör. güncel ceza tutarı "3.973"; "@UYARI" = prompt'taki
+                        "güncel tutar farklı olabilir" uyarısı)
     - aramada_bulundu : doğru madde LLM'e verilen 5 madde arasında mıydı?
   Hakem LLM (--hakem): cevabı, doğru maddenin metniyle karşılaştırıp puanlar:
     - dogru   : evet / kismen / hayir
@@ -31,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pydantic import BaseModel, Field  # noqa: E402
 
 from embed import koleksiyon_al  # noqa: E402
-from rag import LLM_MODEL, madde_tamami, zincir_kur  # noqa: E402
+from rag import TUTAR_UYARISI, LLM_MODEL, madde_tamami, zincir_kur  # noqa: E402
 
 KLASOR = Path(__file__).parent
 TEST_SETI = KLASOR / "test_seti.json"
@@ -40,6 +43,13 @@ SONUC_DIR = KLASOR / "cevap_sonuclari"
 
 DAKIKADA_ISTEK = 10  # express mode sınırı (dokümana göre); aşılırsa 429 hatası gelir
 BULAMADIM = "cevabını bulamadım"
+
+
+def beklenen_var(cevap: str, beklenen: list[str]) -> bool:
+    """Sayılarda nokta farkını yok say: "3.973" ile "3973" aynı sayılır."""
+    duz = cevap.replace(".", "").lower()
+    return all((TUTAR_UYARISI if b == "@UYARI" else b).replace(".", "").lower() in duz
+               for b in beklenen)
 
 # Cevaptaki kaynakları yakalar: [İş K. m.15], [TKHK m.48, Not 14], [İş K. ek m.2], [İş K. m.112/a]
 KAYNAK_RE = re.compile(r"(İş K\.|TKHK|KVKK)\s+(geçici m\.|ek m\.|m\.)\s*(\d+(?:/[A-Z])?)")
@@ -172,6 +182,9 @@ def main():
                 "bulamadim": BULAMADIM in cevap,
                 "aramada_bulundu": bool(set(verilen) & set(s["dogru"])),
             }
+            if s.get("beklenen"):
+                kayit["beklenen"] = s["beklenen"]
+                kayit["beklenen_var"] = beklenen_var(cevap, s["beklenen"])
             if hakem:
                 hakeme_sor(hakem, kol, sinir, kayit)
             sonuclar.append(kayit)
@@ -185,13 +198,16 @@ def main():
     print(f"\nAyrıntılar: eval/cevap_sonuclari/{zaman}.jsonl")
 
     if aciklama is not None:
-        yeni = not GECMIS.exists()
-        with GECMIS.open("a", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            if yeni:
-                w.writerow(["tarih", "aciklama", "model", "soru_sayisi", *ozet.keys()])
-            w.writerow([dt.date.today().isoformat(), aciklama, LLM_MODEL, len(sonuclar),
-                        *[f"{v:.3f}" if isinstance(v, float) else v for v in ozet.values()]])
+        satir = {"tarih": dt.date.today().isoformat(), "aciklama": aciklama, "model": LLM_MODEL,
+                 "soru_sayisi": len(sonuclar),
+                 **{a: f"{v:.3f}" if isinstance(v, float) else v for a, v in ozet.items()}}
+        eskiler = list(csv.DictReader(GECMIS.open(encoding="utf-8"))) if GECMIS.exists() else []
+        basliklar = list(eskiler[0].keys()) if eskiler else []
+        basliklar += [a for a in satir if a not in basliklar]  # yeni ölçüt -> yeni sütun
+        with GECMIS.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=basliklar, restval="")
+            w.writeheader()
+            w.writerows([*eskiler, satir])
         print(f"Özet {GECMIS.relative_to(KLASOR.parent)} dosyasına eklendi.")
 
 
@@ -212,6 +228,14 @@ def ozetle(sonuclar, hakem_acik) -> dict:
     print(f"'Bulamadım' dedi (istenmez) : {ozet['cevapli_bulamadim']:.0%}")
     print(f"=== {len(cevapsiz)} cevapsız soru ===")
     print(f"'Bulamadım' dedi (istenen)  : {ozet['cevapsiz_bulamadim']:.0%}")
+    beklenenli = [k for k in sonuclar if "beklenen_var" in k]
+    if beklenenli:
+        ozet["beklenen_var"] = oran(beklenenli, "beklenen_var")
+        print(f"=== {len(beklenenli)} beklenen ifadeli soru (ceza tutarları) ===")
+        print(f"Beklenen ifade cevapta var  : {ozet['beklenen_var']:.0%}")
+        for k in beklenenli:
+            if not k["beklenen_var"]:
+                print(f"  [eksik: {k['beklenen']}] {k['soru']}")
 
     # Hata nerede? Arama mı kaçırdı, yoksa LLM mi?
     arama_hatasi = [k for k in cevapli if not k["aramada_bulundu"]]

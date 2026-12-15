@@ -38,6 +38,12 @@
   {"soru": "Kişisel verileri hukuka aykırı şekilde ele geçirmenin cezası nedir?", "dogru": ["6698:17"]},
   {"soru": "Şirket verilerimi toplarken beni bilgilendirmek zorunda mı?", "dogru": ["6698:10"]},
 
+  {"soru": "Rafta yazan fiyattan pahalıya satan markete ne kadar ceza kesilir?", "dogru": ["6502:54", "6502:77"], "beklenen": ["3.973"], "not": "m.77/1-a: metinde 2.200 TL, 2026 tablosunda 3.973 TL"},
+  {"soru": "Garanti belgesi vermeyen satıcıya ne kadar para cezası verilir?", "dogru": ["6502:56", "6502:77"], "beklenen": ["3.922"], "not": "m.77/6: metinde 200 TL, 2026 tablosunda 3.922 TL"},
+  {"soru": "Patron asgari ücretin altında maaş öderse ne ceza alır?", "dogru": ["4857:102"], "beklenen": ["@UYARI"], "not": "m.102/a: metinde 125 TL (2012); güncel tutar PDF'te yok, model uyarmalı"},
+  {"soru": "Kişisel verileri toplarken beni bilgilendirmeyen şirkete ne kadar ceza verilir?", "dogru": ["6698:18"], "beklenen": ["@UYARI"], "not": "m.18/1-a: metinde 5.000-100.000 TL; güncel tutar PDF'te yok, model uyarmalı"},
+  {"soru": "Kaç liranın altındaki tüketici şikayetlerinde hakem heyetine gitmek zorunludur?", "dogru": ["6502:68"], "beklenen": ["@UYARI"], "not": "m.68/1: metinde 30.000 TL; her yıl tebliğle güncellenir, güncel değer PDF'te yok"},
+
   {"soru": "Kıdem tazminatı nasıl hesaplanır?", "dogru": [], "not": "1475 sayılı Kanun m.14, veride yok"},
   {"soru": "Ev sahibi kiraya en fazla ne kadar zam yapabilir?", "dogru": [], "not": "Türk Borçlar Kanunu, veride yok"},
   {"soru": "Trafik cezasına nasıl itiraz edilir?", "dogru": [], "not": "Kabahatler Kanunu, veride yok"}

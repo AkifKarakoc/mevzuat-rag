@@ -148,6 +148,31 @@ kayit = {
 
 ---
 
+### 2e. Güncel ceza tablosunu maddeye bağlamak
+
+TKHK m.77'deki para cezaları kanun metninde eskidir (fiyat etiketi cezası 2.200 TL). Her yıl
+tebliğle güncellenen tutarlar PDF'in sonundaki tabloda (2026: 3.973 TL). Diğer ek tablolar
+atılır, bu tablo m.77'nin notlarına eklenir:
+
+```python
+MADDEYE_BAGLI_TABLOLAR = {
+    "6502": (re.compile(r"77 NCİ MADDESİNDEKİ İDARİ PARA CEZALARI"), "77"),
+}
+```
+
+- Tablonun hangi tebliğle ve hangi tarihten itibaren geçerli olduğunu söyleyen açıklama
+  12 punto italik. Önceki sürümde atılıyordu; artık kanun metniyle birlikte okunuyor. Kanun
+  metninin hiçbir parçasının değişmediği, önceki ve sonraki `chunks.jsonl` karşılaştırılarak
+  doğrulandı.
+- Tablonun başına modelin okuyacağı bir açıklama eklenir: "Bir fıkrada birden çok tutar varsa,
+  tutarlar fıkra metnindeki tutarlarla aynı sıradadır." Bu, oranlarla kontrol edildi.
+- Tablo bulunamazsa `ingest.py` hata verir: PDF'in biçimi değişirse sessizce eski tutara dönülmez.
+
+İş Kanunu ve KVKK PDF'lerinde böyle bir tablo yok. Onlar için prompt'taki tutar kuralı devreye
+girer (bkz. 6. bölüm).
+
+---
+
 ## 3. `embed.py`: vektöre çevirme ve kaydetme
 
 ```python
@@ -250,6 +275,11 @@ SISTEM_TALIMATI = """...Cevabını YALNIZCA <kaynaklar> içinde verilen kanun ma
 Her madde prompt'a `<madde kaynak="TKHK m.48"> metin + NOTLAR </madde>` biçiminde girer.
 Kaynak adı etikette yazdığı için model doğru madde numarasını gösterebilir. Dipnotlar
 embedding'e girmiyordu; burada, cevap üretilirken modele veriliyor.
+
+**Para tutarları kuralı:** Notlarda güncel tablo varsa tutar oradan verilir. Yoksa
+kanun metnindeki tutarın ardından sabit bir cümle yazılır: "(Bu, kanun metnindeki tutardır;
+güncel tutar farklı olabilir.)" Cümlenin sabit olması, ölçümde kodla kontrol edilebilmesi için
+(`TUTAR_UYARISI`, "bulamadım" cümlesindeki yaklaşımın aynısı).
 
 ### LangChain zinciri (LCEL)
 

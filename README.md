@@ -36,6 +36,11 @@ rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
   alanına yazılır. Notlar embedding'e girmez (aramayı bozmasın), cevap üretirken LLM'e
   verilecek; çünkü bazıları hükmün geçerliliğini değiştirir (ör. Anayasa Mahkemesi iptal
   kararları). 3 kanundaki 82 dipnotun tamamı bağlanıyor.
+- **Güncel ceza tablosu maddeye bağlanır:** TKHK PDF'inin sonunda m.77'deki para cezalarının
+  2026 tutarlarını gösteren resmi tablo var (fiyat etiketi cezası metinde 2.200 TL, tabloda
+  3.973 TL). Diğer ek tablolar (değişiklik listeleri, kadro cetveli) atılır, bu tablo m.77'nin
+  notlarına eklenir. Tablodaki tutarların fıkra metnindeki tutarlarla aynı sırada olduğu
+  oranlarla kontrol edildi (ör. 8. fıkradaki 5 milyon ve 500 bin TL'nin ikisi de ×19,87).
 - **Embedding modeli:** [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), yerelde çalışan ve
   Türkçede iyi sonuç veren çok dilli bir model. API anahtarı gerekmez.
 - **Vektör veritabanı:** Chroma (yerel, cosine benzerliği).
@@ -53,7 +58,9 @@ rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
 - **LLM:** `gemini-3-flash-preview` (Vertex AI express mode, API anahtarıyla), sıcaklık 0.
   Prompt, cevabın yalnızca verilen maddelere dayanmasını, her bilgiye `[İş K. m.15]` gibi
   kaynak eklenmesini, cevap yoksa "bulamadım" denmesini ve iptal/değişiklik notlarının
-  belirtilmesini ister.
+  belirtilmesini ister. Para tutarları için: notlarda güncel tablo varsa tutarı oradan versin,
+  yoksa kanun metnindeki tutarın ardından sabit bir uyarı yazsın ("güncel tutar farklı
+  olabilir"). İş Kanunu'nda 2012'den kalma "125 Türk Lirası" gibi tutarlar var.
 
 ## Kurulum
 
@@ -115,8 +122,9 @@ Soldaki sayı soru ile madde arasındaki cosine benzerliğidir (güven olasılı
 
 ## Değerlendirme
 
-[eval/test_seti.json](eval/test_seti.json): günlük dille yazılmış 36 soru ve her birinin doğru
-maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
+[eval/test_seti.json](eval/test_seti.json): günlük dille yazılmış 41 soru ve her birinin doğru
+maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru. Son 5 soru ceza
+tutarları hakkında; bunlarda cevapta geçmesi gereken ifade de (`beklenen`) yazılı.
 
 ```powershell
 .\.venv\Scripts\python.exe eval\eval.py --kaydet "açıklama"
@@ -130,6 +138,7 @@ maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
 | Sonuçlar madde bazında tekilleştirildi | 83% | 94% | 97% | 0.889 |
 | Query rewriting, en yüksek skorla birleştirme | 94% | 97% | 97% | 0.963 |
 | Query rewriting, RRF ile birleştirme (**kullanılan**) | 92% | **100%** | **100%** | 0.954 |
+| Aynısı, test seti 41 soruya genişletildi | 93% | 100% | 100% | 0.959 |
 
 `--yeniden-yaz` seçeneği aramayı query rewriting ile ölçer. Yazımlar
 [eval/sorgu_onbellek.json](eval/sorgu_onbellek.json)'da saklanır: tekrar ölçüm LLM çağırmaz ve
@@ -165,6 +174,13 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 |---|---|---|---|---|---|
 | Prompt v1 | 97% | 97% (35/36) | 67% (2/3) | 97% (35/36) | 0/39 |
 | Prompt v1 + query rewriting (RRF) | 100% | **100% (36/36)** | 67% (2/3) | 100% (36/36) | 0/39 |
+| Prompt v2 (tutar kuralı) + m.77 güncel tablo, 44 soru | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
+
+Ceza tutarı soruları (prompt v2): beklenen ifade 5/5 cevapta var. TKHK sorularında 2026
+tutarları (3.973 TL, 3.922 TL) tarihleriyle veriliyor; İş Kanunu, KVKK ve hakem heyeti
+sınırında tutar uyarıyla veriliyor. **Bilinen sınır:** test sorusu olmayan cevaplarda kural
+tutarsız uygulanıyor. Tutar geçen diğer 9 cevabın 6'sında uyarı var, 3'ünde yok (hakem heyeti
+sınırı, KVKK m.18 ceza aralığı). Kod kontrolü yalnızca `beklenen` alanı olan soruları ölçüyor.
 
 - Prompt v1'deki tek başarısız cevaplı soru (kapıdan satış) bir **arama hatasıydı**: doğru madde
   LLM'e hiç verilmedi, model uydurmak yerine "bulamadım" dedi. Query rewriting'den sonra m.47
@@ -181,7 +197,7 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
    (Anayasa Mahkemesi kararları, tarihler) 7 cevapta "uydurma" sayıldı. Hakem, üreticinin gördüğü
    bağlamın aynısını görecek şekilde düzeltildi; uydurma 7/39 → 0/39.
 2. **Hakemin kaçırdıkları (elle kontrolde bulundu):**
-   - *Eski ceza tutarı:* fiyat etiketi sorusunda 2.200 TL cezası kanun metninde yazıyor, ama m.77'nin
+   - *Eski ceza tutarı (sonradan düzeltildi):* fiyat etiketi sorusunda 2.200 TL cezası kanun metninde yazıyor, ama m.77'nin
      dipnotu güncel (2026) tutarların PDF sonundaki tabloda olduğunu söylüyor; o tablo `ingest.py`'de
      kesildiği için model güncel tutara erişemedi. Hakem "evet" dedi. İş Kanunu'nda da benzeri var:
      m.104'teki "binikiyüz Türk Lirası" kanun metnindeki nominal tutar; model bunu güncel ceza gibi
@@ -223,6 +239,6 @@ Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırm
 - [x] Cevap kalitesini ölçme (kod tabanlı kontroller + LLM-as-judge)
 - [x] Query rewriting (günlük dil -> hukuki terim, RRF ile birleştirme)
 - [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın
-- [ ] Güncel idari para cezası tablolarını (m.77 eki) veriye eklemek
+- [x] Güncel idari para cezası tablosunu (TKHK m.77 eki) maddeye bağlamak; tutar uyarısı
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking

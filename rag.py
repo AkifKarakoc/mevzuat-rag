@@ -29,6 +29,11 @@ KISA_AD = {
     "Kişisel Verilerin Korunması Kanunu": "KVKK",
 }
 
+# Kanun metnindeki para tutarları (cezalar, parasal sınırlar) çoğu zaman eskidir: her yıl yeniden
+# değerleme oranıyla veya tebliğle güncellenir. Güncel tablo kaynaklarda yoksa model bu sabit
+# cümleyle uyarır; sabit olduğu için ölçümde kodla kontrol edilebilir ("bulamadım" gibi).
+TUTAR_UYARISI = "güncel tutar farklı olabilir"
+
 SISTEM_TALIMATI = """Sen Türk mevzuatı hakkında soruları cevaplayan bir asistansın.
 Cevabını YALNIZCA <kaynaklar> içinde verilen kanun maddelerine dayandır.
 
@@ -42,9 +47,17 @@ Kurallar:
 4. Her maddenin NOTLAR bölümü, maddede yapılan değişiklikleri ve Anayasa Mahkemesi iptal
    kararlarını içerir. Cevabı etkileyen bir not varsa (ör. ilgili hüküm iptal edilmişse veya
    ileri bir tarihte yürürlükten kalkacaksa) bunu cevapta belirt.
-5. Kısa, açık ve günlük dille yaz. Kullanıcı hukukçu değildir.
-6. Sona tek cümle ekle: "Bu bilgi genel niteliktedir, hukuki danışmanlık yerine geçmez."
+5. Para tutarları (idari para cezaları, parasal sınırlar): Kanun metnindeki tutarlar çoğu
+   zaman eskidir, her yıl güncellenir.
+   - NOTLAR'da güncel tutarları gösteren bir ek tablo varsa, tutarı oradan ver ve hangi
+     tarihten itibaren geçerli olduğunu yaz. Madde metnindeki eski tutarı verme.
+   - Böyle bir tablo yoksa tutarı madde metninden ver ve hemen ardından şunu yaz:
+     "(Bu, kanun metnindeki tutardır; {uyari}.)"
+6. Kısa, açık ve günlük dille yaz. Kullanıcı hukukçu değildir.
+7. Sona tek cümle ekle: "Bu bilgi genel niteliktedir, hukuki danışmanlık yerine geçmez."
    (Cevap bulunamadıysa bu cümleyi ekleme.)"""
+# {uyari} burada doldurulur; ChatPromptTemplate süslü parantezi değişken sanmasın
+SISTEM_TALIMATI = SISTEM_TALIMATI.replace("{uyari}", TUTAR_UYARISI)
 
 PROMPT = ChatPromptTemplate.from_messages([
     ("system", SISTEM_TALIMATI),

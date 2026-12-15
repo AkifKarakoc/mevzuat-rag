@@ -190,5 +190,30 @@
   "Trafik idari para cezasına itiraz usulü ve süresi",
   "Karayolları Trafik Kanunu idari yaptırım kararlarına karşı başvuru yolu",
   "Trafik cezası iptali için Sulh Ceza Hakimliği yetkisi"
+ ],
+ "gemini-3-flash-preview|v1|Rafta yazan fiyattan pahalıya satan markete ne kadar ceza kesilir?": [
+  "6502 sayılı Kanun etiket ve kasa fiyatı arasındaki fark idari para cezası",
+  "Fiyat etiketi ile satış fiyatı arasındaki farklılık yaptırımı",
+  "Tüketicinin Korunması Hakkında Kanun fiyat etiketi aykırılığı cezası"
+ ],
+ "gemini-3-flash-preview|v1|Garanti belgesi vermeyen satıcıya ne kadar para cezası verilir?": [
+  "6502 sayılı Kanun garanti belgesi düzenleme yükümlülüğü idari para cezası",
+  "Tüketicinin Korunması Hakkında Kanun garanti belgesi verilmemesi cezası",
+  "Garanti belgesi teslim edilmemesi aykırılık yaptırımı"
+ ],
+ "gemini-3-flash-preview|v1|Patron asgari ücretin altında maaş öderse ne ceza alır?": [
+  "4857 sayılı İş Kanunu asgari ücretin altında ödeme idari para cezası",
+  "İş Kanunu ücretin eksik ödenmesi yaptırımı",
+  "Asgari ücretin altında ücret belirlenmesi cezai müeyyide"
+ ],
+ "gemini-3-flash-preview|v1|Kişisel verileri toplarken beni bilgilendirmeyen şirkete ne kadar ceza verilir?": [
+  "KVKK aydınlatma yükümlülüğüne aykırılık idari para cezası",
+  "Veri sorumlusunun aydınlatma yükümlülüğü ihlali yaptırımı",
+  "6698 sayılı Kanun aydınlatma yükümlülüğü cezai hükümler"
+ ],
+ "gemini-3-flash-preview|v1|Kaç liranın altındaki tüketici şikayetlerinde hakem heyetine gitmek zorunludur?": [
+  "Tüketici hakem heyeti parasal sınırları",
+  "Tüketici hakem heyetine başvuru zorunluluğu sınırı",
+  "Tüketici uyuşmazlıklarında görevli merci parasal limitler"
  ]
 }

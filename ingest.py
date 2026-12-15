@@ -30,6 +30,34 @@ MADDE_RE = re.compile(
 # veya "(I) SAYILI CETVEL" gibi başlayabilir.
 EK_TABLO_RE = re.compile(r"\n\s*(?:\d{4}|\([IVX\d]+\))\s+SAYILI\s")
 
+# Bazı ek tablolar bir maddenin GÜNCEL halidir ve o maddeye not olarak bağlanır.
+# TKHK m.77'deki ceza tutarları kanun metninde eski (ör. 2.200 TL); her yıl tebliğle güncellenen
+# tutarlar PDF sonundaki tabloda (2026 için 3.973 TL). Tablo bağlanmazsa model eski tutarı söyler.
+# kanun_no -> (tablo başlığını yakalayan desen, bağlanacak madde)
+MADDEYE_BAGLI_TABLOLAR = {
+    "6502": (re.compile(r"77 NCİ MADDESİNDEKİ İDARİ PARA CEZALARI"), "77"),
+}
+TABLO_ACIKLAMASI = (
+    "[Ek tablo: bu maddedeki idari para cezalarının GÜNCEL tutarları; kanun PDF'inin sonundaki "
+    "resmi tablodan alınmıştır. Bir fıkrada birden çok tutar varsa, tutarlar fıkra metnindeki "
+    "tutarlarla aynı sıradadır. Madde metnindeki tutarlar eskidir; bu tablodaki tutarları kullan.]"
+)
+
+
+def maddeye_bagli_tablo(kanun_no: str, metin: str):
+    """Kanunun ek tablolarından bir maddeye bağlanacak olanı bulur. Dönüş: (madde_no, not) veya None"""
+    if kanun_no not in MADDEYE_BAGLI_TABLOLAR:
+        return None
+    desen, madde_no = MADDEYE_BAGLI_TABLOLAR[kanun_no]
+    m = desen.search(metin)
+    if not m:
+        raise SystemExit(f"[hata] {kanun_no}: ek tablo bulunamadı ({desen.pattern}); PDF değişmiş olabilir")
+    # tablo başlığı birkaç satıra yayılır: başlangıç, desenden önceki son "... SAYILI" satırıdır
+    bas = max((t.start() for t in EK_TABLO_RE.finditer(metin, 0, m.start())), default=m.start())
+    sonraki = EK_TABLO_RE.search(metin, m.end())        # bir sonraki ek tablo
+    tablo = metin[bas:sonraki.start() if sonraki else len(metin)].strip()
+    return madde_no, f"{TABLO_ACIKLAMASI}\n{tablo}"
+
 
 def turkce_buyuk(s: str) -> str:
     # Python'da "i".upper() == "I" olur, Türkçede doğrusu "İ"
@@ -81,7 +109,9 @@ def sayfa_ayristir(sayfa, dipnotlar: dict, durum: dict) -> str:
 
         y = tm[5] * abs(cm[3] or 1) + cm[5]
 
-        if punto >= GOVDE_MIN_PUNTO and not italik:          # kanun metni
+        if punto >= GOVDE_MIN_PUNTO:                         # kanun metni
+            # 12 punto italik yalnızca ek tablo açıklamasında var (ör. ceza tablosunun hangi
+            # tebliğle, hangi tarihten itibaren geçerli olduğu); ek tabloyla birlikte ayrılır.
             govde.append(text)
             bekleyen = None
         elif punto < DIPNOT_NO_MAKS_PUNTO and rakam:
@@ -103,7 +133,6 @@ def sayfa_ayristir(sayfa, dipnotlar: dict, durum: dict) -> str:
                 dipnotlar[durum["aktif"]] += text
             else:
                 durum.setdefault("sahipsiz", []).append(text)
-        # geri kalanı (ör. ek tablodaki 12 punto italik açıklama) atılır
 
     sayfa.extract_text(visitor_text=ziyaretci)
     return "".join(govde)
@@ -228,6 +257,7 @@ def main():
                 continue
             metin, dipnotlar = pdf_metni(yol)
             sayac, bagli, cozulemeyen = 0, set(), []
+            bagli_tablo = maddeye_bagli_tablo(no, metin)
             for madde_no, madde_metni in maddelere_bol(metin):
                 # Maddedeki dipnot işaretlerini topla, notları bağla, işaretleri metinden sil
                 notlar = []
@@ -240,6 +270,8 @@ def main():
                             notlar.append(f"[{n}] {dipnotlar[n]}")
                             bagli.add(n)
                 madde_metni = ISARET_RE.sub("", madde_metni)
+                if bagli_tablo and bagli_tablo[0] == madde_no:
+                    notlar.append(bagli_tablo[1])
 
                 baslik, govde = baslik_ayir(madde_metni)
                 etiket = baglam_etiketi(ad, madde_no, baslik)
