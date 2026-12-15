@@ -1,0 +1,244 @@
+# Mevzuat RAG nasıl çalışır?
+
+Bu belge projenin her adımını kod parçalarıyla birlikte anlatır. Kısa özet için
+[README](../README.md) dosyasına bakın.
+
+Bir RAG (Retrieval-Augmented Generation) sistemi üç adımdan oluşur:
+
+| | Adım | Bu projede |
+|---|---|---|
+| **R** | Retrieval: soruyla ilgili belgeleri bul | `download.py` → `ingest.py` → `embed.py` → `search.py` |
+| **A** | Augmentation: bulunan belgeleri soruyla birlikte LLM'e ver | `rag.py` (sıradaki adım) |
+| **G** | Generation: LLM belgeleri okuyup cevap yazsın | `rag.py` (sıradaki adım) |
+
+## Büyük resim
+
+```
+download.py  →  ingest.py          →  embed.py            →  search.py         →  eval/eval.py
+PDF indir       Metni çıkar,           Parçaları vektöre      Soruya en yakın      Aramanın ne kadar
+                maddelere böl,         çevir, Chroma'ya       maddeleri bul        iyi olduğunu ölç
+                dipnotları ayır        kaydet
+   ↓                 ↓                      ↓
+data/pdf/      data/chunks.jsonl       data/chroma/
+```
+
+Her adım bir öncekinin ürettiği dosyayı okur. Bir adım değişince sonrakiler yeniden
+çalıştırılmalıdır (ör. `ingest.py` değişince `embed.py` de).
+
+---
+
+## 1. `download.py`: PDF'leri indirme
+
+```python
+KANUNLAR = {
+    "4857": "İş Kanunu",
+    "6502": "Tüketicinin Korunması Hakkında Kanun",
+    "6698": "Kişisel Verilerin Korunması Kanunu",
+}
+URL = "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.{no}.pdf"
+```
+
+- `KANUNLAR` projenin kapsamını tanımlar; diğer dosyalar kanun adlarını buradan alır.
+  Yeni kanun eklemek için bir satır eklemek yeterlidir.
+- mevzuat.gov.tr'de her kanunun PDF adresi aynı kalıptadır. Dosya `data/pdf/4857.pdf`
+  gibi kaydedilir; zaten varsa tekrar indirilmez.
+
+---
+
+## 2. `ingest.py`: PDF'i anlamlı parçalara bölme
+
+### 2a. Metni çıkarırken dipnotları ayırmak
+
+PDF'te kanun metni, dipnot işaretleri ve dipnotlar iç içedir. Bunları regex'le tahmin
+etmek yerine **yazı boyutu, font ve konumla** ayırıyoruz. pypdf metni çıkarırken her
+parça için bir "ziyaretçi" (visitor) fonksiyonu çağırır ve o parçanın boyutunu/fontunu verir:
+
+```python
+def ziyaretci(text, cm, tm, font_dict, font_size):
+    ...
+    if punto >= GOVDE_MIN_PUNTO and not italik:          # kanun metni
+        govde.append(text)
+    elif punto < DIPNOT_NO_MAKS_PUNTO and rakam:
+        if italik:                                       # italik küçük rakam: kesin dipnot no
+            dipnot_baslat(text.strip())
+        else:  # düz küçük rakam: metin içi işaret mi, dipnot no mu? Şimdilik işaret say.
+            govde.append(f"⟦{text.strip()}⟧")
+    elif italik and punto < GOVDE_MIN_PUNTO:             # dipnot metni
+        if bekleyen and abs(bekleyen[2] - y) < 10:       # rakam, metinle aynı satırdaysa
+            govde[bekleyen[0]] = ""                      # o rakam aslında dipnot numarasıydı
+            dipnot_baslat(bekleyen[1])
+        ...
+        dipnotlar[durum["aktif"]] += text
+```
+
+| Gelen parça | Anlamı | Ne yapılır |
+|---|---|---|
+| 12 punto, düz | Kanun metni | Tutulur |
+| 7-8 punto rakam, metin satırında | Dipnot işareti | Metne `⟦34⟧` yer tutucusu konur |
+| 7-8 punto rakam, yanında italik metin | Dipnot numarası | Yeni dipnot başlatılır |
+| 11 punto italik | Dipnot metni | Açık olan dipnota eklenir |
+
+"Aynı satırda mı?" kontrolü ölçümle bulundu: dipnot numarası ile dipnot metni arasındaki
+dikey fark 3,5-4 punto, metin içi işaret ile sayfa altı arasında 30+ punto. (Bazı PDF'lerde
+dipnot numaraları italik değil; yalnızca fonta bakmak dipnotların yarısını kaybettiriyordu.)
+
+### 2b. Metni maddelere bölmek
+
+```python
+MADDE_RE = re.compile(
+    r"^\s*((?:GEÇİCİ|Geçici|EK|Ek)\s+)?(?:MADDE|Madde)\s+(\d+(?:/[A-Za-z])?)\s*(?:[-–—]|(?=\())",
+    re.MULTILINE,
+)
+```
+
+Her maddenin başlangıcını bulur: "MADDE 12 –", "Madde 12-", "GEÇİCİ MADDE 3 –",
+"EK MADDE 1 –", "MADDE 47/A-" ve tiresiz "Madde 87 (Mülga…". Her biçim, test sırasında
+eksik madde bulununca eklendi.
+
+```python
+def baslik_dahil_bas(metin, bas):
+    onceki = metin[:bas].rstrip()
+    satir = onceki[onceki.rfind("\n") + 1:].strip()
+    if satir and len(satir) < 100 and not satir.endswith((".", ";", ":", ",", ")")):
+        return satir_bas      # başlangıcı bir satır geri çek
+    return bas
+```
+
+Kanunlarda madde başlığı maddeden **önceki** satırdadır ("Yıllık ücretli izin hakkı…",
+sonra "Madde 53 -"). Bu fonksiyon başlığı doğru maddeye dahil eder.
+
+```python
+EK_TABLO_RE = re.compile(r"\n\s*(?:\d{4}|\([IVX\d]+\))\s+SAYILI\s")
+```
+
+Son maddeye yapışan ek tabloları ("4857 SAYILI KANUNA EK…", "(I) SAYILI CETVEL") keser.
+
+### 2c. Uzun maddeleri bölmek
+
+```python
+for desen, kayma in (("\n(", 0), (". ", 1), (" ", 0)):
+    i = pencere.rfind(desen, MAX_KARAKTER // 2)
+```
+
+1500 karakterden uzun maddeler bölünür. Kesim yeri sırasıyla fıkra başında `(2)`, cümle
+sonunda veya kelime arasında aranır. Parçalar arasında 200 karakter örtüşme bırakılır.
+
+### 2d. Bağlam etiketi, dipnot bağlama ve kayıt
+
+```python
+for isaret in ISARET_RE.findall(madde_metni):          # maddedeki ⟦n⟧ işaretleri
+    for n in isareti_coz(isaret, dipnotlar):           # "252627" → 25, 26, 27
+        notlar.append(f"[{n}] {dipnotlar[n]}")
+madde_metni = ISARET_RE.sub("", madde_metni)            # işaretleri metinden sil
+...
+kayit = {
+    "id": f"{no}-m{madde_no}-{j}",
+    "kanun_adi": ad, "madde": madde_no, "baslik": baslik, "parca": j,
+    "metin": f"{etiket}\n{parca}",   # [İş Kanunu - Madde 15: Deneme süreli iş sözleşmesi]
+    "notlar": notlar,                # embedding'e girmez, LLM'e verilir
+}
+```
+
+- Maddedeki her dipnot işareti, sayfa altındaki aynı numaralı dipnotla eşleştirilip
+  `notlar` alanına yazılır. Anayasa Mahkemesi iptal kararları gibi notlar böylece doğru
+  maddeye gider.
+- Her parçanın başına **bağlam etiketi** (contextual chunk header) eklenir; bir maddenin
+  3. alt parçası da hangi maddeye ait olduğunu içerir.
+- Sonuç: `data/chunks.jsonl`, 377 parça.
+
+---
+
+## 3. `embed.py`: vektöre çevirme ve kaydetme
+
+```python
+model = SentenceTransformer("BAAI/bge-m3")
+vektorler = model.encode([k["metin"] for k in kayitlar], normalize_embeddings=True)
+```
+
+Her parça **bge-m3** ile 1024 sayılık bir vektöre çevrilir. `normalize_embeddings=True`
+vektörlerin uzunluğunu 1'e eşitler; benzerlik yalnızca yöne (anlama) bağlı olur.
+
+```python
+kol = client.get_or_create_collection("mevzuat", configuration={"hnsw": {"space": "cosine"}})
+kol.add(ids=..., embeddings=..., documents=..., metadatas=[{..., "notlar": "\n".join(...)}])
+```
+
+Vektörler, metinler ve metadata (kanun, madde, başlık, notlar) Chroma'ya kaydedilir.
+Model bilgisayarda varsa `HF_HUB_OFFLINE` açılır (açılışta internete gidilmez);
+koleksiyon her çalıştırmada baştan kurulur (aynı kayıt iki kez eklenmez).
+
+### Embedding modeli ile LLM'in farkı
+
+| | bge-m3 (embedding modeli) | LLM (ör. Gemini) |
+|---|---|---|
+| Çıktı | Sayı dizisi (vektör) | Metin |
+| Görev | "Bu iki metin ne kadar benzer?" | "Bu metni oku, cevap yaz" |
+| Boyut | ~570 milyon parametre, CPU'da çalışır | Milyarlarca parametre, API ile |
+| Rolü | R: doğru maddeyi bul | G: maddeyi okuyup cevap yaz |
+
+---
+
+## 4. `search.py`: arama
+
+```python
+def ara(model, kol, soru, k=5, tekillestir=True):
+    vektor = model.encode([soru], normalize_embeddings=True).tolist()
+    sonuc = kol.query(query_embeddings=vektor, n_results=k * 4)
+    for meta, metin, mesafe in zip(...):
+        anahtar = (meta["kanun_no"], meta["madde"])
+        if anahtar in goruldu:
+            continue                     # aynı maddenin ikinci parçası: atla
+        goruldu.add(anahtar)
+        yield meta, metin, 1 - mesafe    # benzerlik = 1 - mesafe
+        if len(goruldu) == k: return
+```
+
+1. Soru aynı modelle vektöre çevrilir.
+2. Chroma en yakın 20 parçayı getirir.
+3. **Tekilleştirme:** aynı maddenin parçalarından yalnızca en iyisi tutulur; ilk 5 sonucun
+   hepsi farklı maddedir.
+4. Sonucun yanındaki sayı **kosinüs benzerliğidir**, güven/olasılık değildir.
+
+`python search.py -i` modeli bir kez yükleyip ardışık soru sormayı sağlar.
+
+---
+
+## 5. `eval/`: ölçüm
+
+`test_seti.json`: günlük dille yazılmış 36 soru ve her birinin doğru maddesi (kanun
+metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
+
+```python
+sira = next((i + 1 for i, b in enumerate(bulunan) if b in s["dogru"]), None)
+recall = {k: sum(1 for ... if sira and sira <= k) / n for k in (1, 3, 5)}
+mrr = sum(1 / sira for ... if sira) / n
+```
+
+- **recall@k:** doğru madde ilk k sonuçta olan soruların oranı.
+- **MRR:** sıralamayı da ölçer (1. sıra = 1, 2. sıra = 0,5, 3. sıra = 0,33…).
+- `--kaydet` her ölçümü `gecmis.csv` dosyasına ekler; her değişikliğin etkisi sayıyla izlenir.
+
+---
+
+## 6. Ölçümden öğrenilenler
+
+1. **Benzerlik skoru "cevap var mı?" sorusunu cevaplayamaz.** Cevabı veride olmayan
+   kıdem tazminatı sorusu 0,72 aldı; cevaplı soruların medyanından yüksek. Bu kararı LLM verir.
+2. **Asıl zorluk kelime farkı.** Kullanıcı "iade" der, kanun "cayma hakkı" der. Hukuki
+   terimle sorulunca doğru madde açık farkla bulunur. Çözüm adayı: query rewriting.
+3. **Her düzeltme aramayı iyileştirmez ama veriyi düzeltebilir.** Dipnot ayırma metrikleri
+   değiştirmedi; ama yanlış maddeye karışmış bir Anayasa Mahkemesi iptal notunu doğru
+   yere taşıdı. Bu tür hataların zararı cevapta ortaya çıkar.
+4. **Tahminler ölçülmeden doğru kabul edilmemeli.** Bağlam etiketinin belirli bir soruyu
+   düzelteceği tahmini tutmadı; "dipnot numaraları hep italik" varsayımı yanlış çıktı.
+
+---
+
+## 7. Proje düzeni
+
+- **Sanal ortam (`.venv`):** paketler projeye özel kurulur.
+- **`.gitignore`:** `.venv`, `data/` (scriptlerle yeniden üretilebilir) ve `.env`
+  (API anahtarı) GitHub'a gönderilmez.
+- **`.env.example`:** API anahtarı dosyasının şablonu.
+- **`check_gemini.py`:** API anahtarının çalıştığını test eder (anahtarı yazdırmaz).
+  Anahtar Vertex AI express mode üzerinden `gemini-3-flash-preview` ile çalışır.

@@ -8,3 +8,6 @@ __pycache__/
 #   data/chunks.jsonl  <- ingest.py
 #   data/chroma/       <- embed.py
 data/
+
+# API anahtarları: ASLA commit'lenmez
+.env

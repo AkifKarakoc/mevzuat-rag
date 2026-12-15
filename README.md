@@ -8,6 +8,8 @@ LLM, RAG ve vektör araması konularını adım adım öğrenmek için geliştir
 
 ## Nasıl çalışır?
 
+Her adımın kod parçalarıyla ayrıntılı anlatımı: [docs/NASIL_CALISIR.md](docs/NASIL_CALISIR.md)
+
 ```
 download.py   PDF'leri mevzuat.gov.tr'den indirir           -> data/pdf/
 ingest.py     PDF'leri madde bazında parçalara böler        -> data/chunks.jsonl
