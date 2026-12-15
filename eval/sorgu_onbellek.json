@@ -1,0 +1,194 @@
+{
+ "gemini-3-flash-preview|v1|İşe yeni başladım, deneme süresi en fazla kaç ay olabilir?": [
+  "4857 sayılı İş Kanunu deneme süresi azami sınırı",
+  "İş sözleşmelerinde deneme kaydı süresi",
+  "Toplu iş sözleşmesi ile deneme süresinin uzatılması"
+ ],
+ "gemini-3-flash-preview|v1|5 yıldır aynı yerde çalışıyorum, yılda kaç gün izin hakkım var?": [
+  "4857 sayılı İş Kanunu yıllık ücretli izin süreleri",
+  "Hizmet süresine göre yıllık izin hakkı",
+  "İş Kanunu madde 53 yıllık ücretli izin gün sayıları"
+ ],
+ "gemini-3-flash-preview|v1|Haftada en fazla kaç saat çalıştırılabilirim?": [
+  "4857 sayılı İş Kanunu haftalık çalışma süresi",
+  "İş Kanunu azami çalışma saati sınırı",
+  "Haftalık çalışma süresinin düzenlenmesi İş Kanunu"
+ ],
+ "gemini-3-flash-preview|v1|Fazla mesai yaptığımda saat ücretim ne kadar artmalı?": [
+  "4857 sayılı İş Kanunu fazla çalışma ücreti zam oranı",
+  "İş Kanunu fazla sürelerle çalışma ücreti hesaplanması"
+ ],
+ "gemini-3-flash-preview|v1|Maaşım 20 gündür yatmadı, çalışmayı bırakabilir miyim?": [
+  "İş Kanunu ücretin ödenmemesi nedeniyle çalışmaktan kaçınma hakkı",
+  "İş sözleşmesinin ücretin ödenmemesi sebebiyle haklı nedenle feshi",
+  "Ücret ödeme borcunun yerine getirilmemesinin hukuki sonuçları"
+ ],
+ "gemini-3-flash-preview|v1|Patron beni hiçbir sebep göstermeden işten çıkardı, işe iade davası açabilir miyim?": [
+  "İş Kanunu işe iade davası açma şartları ve iş güvencesi kapsamı",
+  "Geçerli sebep gösterilmeksizin yapılan feshin hukuki sonuçları",
+  "İş sözleşmesinin feshinde usul ve fesihe itiraz süreci"
+ ],
+ "gemini-3-flash-preview|v1|İşten çıkarılmadan ne kadar önce haber verilmesi gerekir?": [
+  "4857 sayılı İş Kanunu fesih bildirim süreleri",
+  "İş sözleşmesinin feshinde ihbar süresi",
+  "Belirsiz süreli iş sözleşmelerinde bildirimli fesih"
+ ],
+ "gemini-3-flash-preview|v1|Doğum yaptıktan sonra kaç hafta izin alabilirim?": [
+  "İş Kanunu analık izni süresi",
+  "Doğum sonrası ücretli izin hakları",
+  "Kadın işçinin doğum izni mevzuat"
+ ],
+ "gemini-3-flash-preview|v1|Bebeğimi emzirmek için işte günde ne kadar izin hakkım var?": [
+  "4857 sayılı İş Kanunu kadın işçi süt izni süresi",
+  "İş Kanunu emzirme izni kullanım şartları"
+ ],
+ "gemini-3-flash-preview|v1|Öğle arası molası ne kadar olmalı?": [
+  "4857 sayılı İş Kanunu ara dinlenmesi süreleri",
+  "İş Kanunu ara dinlenmesi düzenlemesi",
+  "İşçinin günlük çalışma süresine göre ara dinlenmesi hakları"
+ ],
+ "gemini-3-flash-preview|v1|Evlendiğimde kaç gün izin verilir?": [
+  "4857 sayılı İş Kanunu evlilik izni süresi",
+  "İş Kanunu mazeret izni evlenme hali",
+  "İşçinin evlenmesi durumunda ücretli mazeret izni"
+ ],
+ "gemini-3-flash-preview|v1|İşveren maaşımdan ceza olarak para kesebilir mi?": [
+  "4857 sayılı İş Kanunu ücret kesme cezası hükümleri",
+  "İşçinin ücretinden disiplin cezası olarak kesinti yapılması",
+  "İş Kanunu madde 38 ücret kesme cezası şartları"
+ ],
+ "gemini-3-flash-preview|v1|İşten ayrılırken kullanmadığım izinlerin parası ödenir mi?": [
+  "İş Kanunu yıllık ücretli izin alacağı iş sözleşmesinin sona ermesi",
+  "Kullanılmayan yıllık izin ücretinin ödenmesi",
+  "İş akdinin feshi yıllık izin ücreti"
+ ],
+ "gemini-3-flash-preview|v1|İşten çıkarılacağım, yeni iş aramak için izin hakkım var mı?": [
+  "4857 sayılı İş Kanunu yeni iş arama izni",
+  "İş sözleşmesinin feshi bildirim süresinde yeni iş arama izni hakkı",
+  "İş Kanunu madde 27 yeni iş arama izni kullanım şartları"
+ ],
+ "gemini-3-flash-preview|v1|Gece vardiyasında en fazla kaç saat çalıştırılabilirim?": [
+  "4857 sayılı İş Kanunu gece çalışması süresi sınırı",
+  "İş Kanunu gece süresi ve gece çalışmaları azami çalışma saati",
+  "Gece vardiyası çalışma süresi kısıtlamaları mevzuat"
+ ],
+ "gemini-3-flash-preview|v1|Kaç yaşından küçük çocuklar işte çalıştırılamaz?": [
+  "4857 sayılı İş Kanunu çocuk ve genç işçileri çalıştırma yaşı",
+  "çocuk çalıştırma yasağı ve asgari çalışma yaşı",
+  "İş Kanunu çocuk işçi çalıştırma sınırları"
+ ],
+ "gemini-3-flash-preview|v1|Kıdem tazminatı alacağım için kaç yıl içinde dava açmalıyım?": [
+  "kıdem tazminatı zamanaşımı süresi",
+  "iş sözleşmesinden kaynaklanan tazminatlarda zamanaşımı",
+  "4857 sayılı İş Kanunu ek madde 3 zamanaşımı"
+ ],
+ "gemini-3-flash-preview|v1|Aldığım buzdolabı arızalı çıktı, hangi haklarım var?": [
+  "6502 sayılı Kanun ayıplı mal tüketicinin seçimlik hakları",
+  "Tüketicinin Korunması Hakkında Kanun ayıplı mal sorumluluğu",
+  "Satılanın ayıplı olması durumunda tüketicinin hakları"
+ ],
+ "gemini-3-flash-preview|v1|İnternetten aldığım kıyafeti beğenmedim, kaç gün içinde iade edebilirim?": [
+  "mesafeli sözleşmelerde cayma hakkı süresi",
+  "tüketicinin korunması hakkında kanun cayma hakkı",
+  "mesafeli sözleşmeler yönetmeliği iade süresi"
+ ],
+ "gemini-3-flash-preview|v1|Bir ürünün garanti süresi en az kaç yıl olmalı?": [
+  "6502 sayılı Kanun asgari garanti süresi",
+  "Tüketicinin Korunması Hakkında Kanun garanti belgesi düzenleme zorunluluğu",
+  "Garanti Belgesi Yönetmeliği garanti süresi ve şartları"
+ ],
+ "gemini-3-flash-preview|v1|Bankadan kredi çektim ama vazgeçtim, cayma hakkım var mı?": [
+  "tüketici kredisi sözleşmelerinde cayma hakkı",
+  "6502 sayılı kanun tüketici kredisi cayma hakkı süresi",
+  "kredi sözleşmesinden cayma hakkının kullanılması"
+ ],
+ "gemini-3-flash-preview|v1|Kredimi erken kapatırsam faizden indirim yapılır mı?": [
+  "6502 sayılı Kanun tüketici kredisi erken ödeme indirimi",
+  "Konut finansmanı sözleşmesi borcun vadesinden önce ödenmesi faiz indirimi",
+  "Tüketici kredisi sözleşmelerinde erken ödeme ve akdi faiz indirimi"
+ ],
+ "gemini-3-flash-preview|v1|Rafta yazan fiyatla kasada çıkan fiyat farklı, ne yapmalıyım?": [
+  "Tüketicinin Korunması Hakkında Kanun etiket ve kasa fiyatı farkı",
+  "Fiyat etiketi ile kasa fiyatı arasındaki uyuşmazlık",
+  "Satış fiyatı ile kasa fiyatı farkında tüketici lehine uygulama"
+ ],
+ "gemini-3-flash-preview|v1|Tüketici hakem heyetine hangi durumlarda başvurmam gerekir?": [
+  "Tüketici hakem heyetine başvuru şartları ve parasal sınırlar",
+  "6502 sayılı Kanun tüketici hakem heyeti görev ve yetkisi",
+  "Tüketici uyuşmazlıklarında tüketici hakem heyetine zorunlu başvuru"
+ ],
+ "gemini-3-flash-preview|v1|Spor salonu üyeliğimi iptal etmek istiyorum, aboneliği nasıl sonlandırırım?": [
+  "Tüketicinin Korunması Hakkında Kanun abonelik sözleşmesinin feshi",
+  "Abonelik Sözleşmeleri Yönetmeliği tüketicinin fesih hakkı",
+  "Süreli hizmet sözleşmelerinde tüketicinin tek taraflı fesih şartları"
+ ],
+ "gemini-3-flash-preview|v1|Kapıya gelen bir satıcıdan ürün aldım, sözleşmeden dönebilir miyim?": [
+  "İşyeri dışında kurulan sözleşmelerde cayma hakkı",
+  "Tüketicinin Korunması Hakkında Kanun işyeri dışı satışlar"
+ ],
+ "gemini-3-flash-preview|v1|Ayıplı mal için ne kadar süre içinde hak arayabilirim?": [
+  "Tüketicinin Korunması Hakkında Kanun ayıplı mal zamanaşımı süresi",
+  "Ayıplı mallarda tüketicinin seçimlik haklarını kullanma süresi",
+  "TKHK ayıplı mal sorumluluk süresi"
+ ],
+ "gemini-3-flash-preview|v1|Şirketler kişisel verilerimi açık rızam olmadan işleyebilir mi?": [
+  "KVKK kişisel verilerin işlenme şartları",
+  "açık rıza aranmaksızın kişisel verilerin işlenmesi halleri",
+  "6698 sayılı Kanun veri işleme şartları"
+ ],
+ "gemini-3-flash-preview|v1|Sağlık bilgilerim gibi hassas verilerim hangi şartlarla işlenebilir?": [
+  "6698 sayılı KVKK özel nitelikli kişisel verilerin işlenme şartları",
+  "sağlık verilerinin işlenmesine ilişkin usul ve esaslar",
+  "özel nitelikli kişisel verilerin işlenmesinde açık rıza ve istisnalar"
+ ],
+ "gemini-3-flash-preview|v1|Bir şirketin hakkımda hangi bilgileri tuttuğunu öğrenebilir miyim?": [
+  "KVKK ilgili kişinin hakları veri işleme bilgisi alma",
+  "6698 sayılı Kanun veri sorumlusuna başvuru usul ve esasları",
+  "Kişisel verilerin işlenip işlenmediğini öğrenme hakkı"
+ ],
+ "gemini-3-flash-preview|v1|Şirkete veri başvurusu yaptım ama cevap vermedi, ne yapabilirim?": [
+  "KVKK veri sorumlusuna başvuru usul ve esasları",
+  "KVKK veri sorumlusunun başvuruya cevap vermemesi halinde şikayet hakkı",
+  "Kişisel Verileri Koruma Kurulu'na şikayet süresi ve usulü"
+ ],
+ "gemini-3-flash-preview|v1|Kişisel verilerimin silinmesini isteyebilir miyim?": [
+  "KVKK kişisel verilerin silinmesi yok edilmesi veya anonim hale getirilmesi",
+  "KVKK ilgili kişinin hakları veri silme talebi",
+  "6698 sayılı Kanun kişisel verilerin silinmesi şartları"
+ ],
+ "gemini-3-flash-preview|v1|Kişisel verilerim yurt dışındaki bir sunucuya aktarılabilir mi?": [
+  "KVKK kişisel verilerin yurt dışına aktarılması şartları",
+  "6698 sayılı Kanun madde 9 yurt dışına aktarım",
+  "Kişisel verilerin yurt dışına aktarılmasında açık rıza ve yeterli koruma"
+ ],
+ "gemini-3-flash-preview|v1|Bir şirketin sistemleri hacklenip verilerim çalınırsa şirket ne yapmak zorunda?": [
+  "KVKK veri sorumlusunun veri ihlali bildirimi yükümlülüğü",
+  "Kişisel verilerin kanuni olmayan yollarla elde edilmesi halinde yapılacak işlemler",
+  "KVKK veri güvenliğine ilişkin yükümlülükler ve ihlal bildirimi"
+ ],
+ "gemini-3-flash-preview|v1|Kişisel verileri hukuka aykırı şekilde ele geçirmenin cezası nedir?": [
+  "Türk Ceza Kanunu verileri hukuka aykırı olarak verme veya ele geçirme suçu",
+  "Kişisel verilerin hukuka aykırı olarak ele geçirilmesi yaptırımı",
+  "TCK madde 136 kişisel verileri ele geçirme cezası"
+ ],
+ "gemini-3-flash-preview|v1|Şirket verilerimi toplarken beni bilgilendirmek zorunda mı?": [
+  "KVKK veri sorumlusunun aydınlatma yükümlülüğü",
+  "kişisel verilerin elde edilmesi sırasında veri sahibinin bilgilendirilmesi",
+  "aydınlatma yükümlülüğünün yerine getirilmesi usul ve esasları"
+ ],
+ "gemini-3-flash-preview|v1|Kıdem tazminatı nasıl hesaplanır?": [
+  "Kıdem tazminatı hesaplama usulü ve şartları",
+  "1475 sayılı İş Kanunu madde 14 kıdem tazminatı",
+  "Kıdem tazminatına esas ücret ve tavan miktarı"
+ ],
+ "gemini-3-flash-preview|v1|Ev sahibi kiraya en fazla ne kadar zam yapabilir?": [
+  "Türk Borçlar Kanunu konut kira artış oranı üst sınırı",
+  "Kira bedelinin belirlenmesi TÜFE değişim oranı",
+  "Konut ve çatılı işyeri kiralarında kira artış sınırlaması"
+ ],
+ "gemini-3-flash-preview|v1|Trafik cezasına nasıl itiraz edilir?": [
+  "Trafik idari para cezasına itiraz usulü ve süresi",
+  "Karayolları Trafik Kanunu idari yaptırım kararlarına karşı başvuru yolu",
+  "Trafik cezası iptali için Sulh Ceza Hakimliği yetkisi"
+ ]
+}

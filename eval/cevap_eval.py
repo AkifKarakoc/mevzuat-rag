@@ -140,7 +140,7 @@ def main():
     # --hakem-dosya X.jsonl: cevapları yeniden üretmeden, kayıtlı cevapları hakemden geçir
     dosya = args[args.index("--hakem-dosya") + 1] if "--hakem-dosya" in args else None
 
-    zincir, llm = zincir_kur(llm_dondur=True)
+    zincir, llm = zincir_kur(llm_dondur=True, kalici_onbellek=True)
     kol = koleksiyon_al()
     hakem = llm.with_structured_output(HakemKarari) if hakem_acik else None
     sinir = HizSiniri(DAKIKADA_ISTEK)

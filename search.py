@@ -47,6 +47,44 @@ def ara(model, kol, soru: str, k: int = 5, tekillestir: bool = True):
             return
 
 
+RRF_K = 60  # RRF sabiti; literatürdeki standart değer
+
+
+def ara_coklu(model, kol, sorgular: list[str], k: int = 5, birlestirme: str = "rrf"):
+    """Birden çok sorguyla arar, sonuçları madde bazında birleştirir (query rewriting için).
+
+    Sorgulardan biri her zaman kullanıcının orijinal sorusudur: yeniden yazım kötü olsa bile
+    orijinal aramanın bulduğu maddeler kaybolmaz.
+
+    birlestirme:
+      "max": her maddenin sorgular arasındaki EN YÜKSEK benzerliği. Sorun: tek bir genel sorgu
+             ("kişisel veriler ...") birçok maddeye yüksek skor verip sıralamaya hâkim olabiliyor.
+      "rrf": Reciprocal Rank Fusion. Skor yerine SIRAYA bakar: puan = Σ 1/(RRF_K + sıra).
+             Birçok sorguda üst sıralarda çıkan madde öne geçer.
+    Döndürülen skor her durumda en yüksek cosine benzerliğidir (gösterim için); sıralama
+    seçilen yönteme göredir.
+    """
+    vektorler = model.encode(sorgular, normalize_embeddings=True).tolist()
+    sonuc = kol.query(query_embeddings=vektorler, n_results=min(k * ADAY_CARPANI, kol.count()))
+    en_iyi, rrf = {}, {}  # (kanun_no, madde) -> (skor, meta, metin) / rrf puanı
+    for metalar, metinler, mesafeler in zip(sonuc["metadatas"], sonuc["documents"], sonuc["distances"]):
+        sira = 0
+        goruldu = set()
+        for meta, metin, mesafe in zip(metalar, metinler, mesafeler):
+            anahtar = (meta["kanun_no"], meta["madde"])
+            if anahtar in goruldu:  # bu sorguda maddenin daha iyi bir parçası zaten sayıldı
+                continue
+            goruldu.add(anahtar)
+            sira += 1
+            rrf[anahtar] = rrf.get(anahtar, 0) + 1 / (RRF_K + sira)
+            if anahtar not in en_iyi or 1 - mesafe > en_iyi[anahtar][0]:
+                en_iyi[anahtar] = (1 - mesafe, meta, metin)
+    siralama = (lambda a: -rrf[a]) if birlestirme == "rrf" else (lambda a: -en_iyi[a][0])
+    for anahtar in sorted(en_iyi, key=siralama)[:k]:
+        skor, meta, metin = en_iyi[anahtar]
+        yield meta, metin, skor
+
+
 def yazdir(model, kol, soru: str):
     print(f"\n### {soru}")
     for meta, metin, skor in ara(model, kol, soru):

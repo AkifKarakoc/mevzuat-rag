@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from embed import koleksiyon_al, model_yukle  # noqa: E402
-from search import ara  # noqa: E402
+from search import ara, ara_coklu  # noqa: E402
 
 KLASOR = Path(__file__).parent
 TEST_SETI = KLASOR / "test_seti.json"
@@ -33,12 +33,25 @@ def main():
     kaydet = "--kaydet" in sys.argv
     aciklama = sys.argv[sys.argv.index("--kaydet") + 1] if kaydet else ""
 
+    # --yeniden-yaz: soruyu LLM ile hukuki terimlere çevirip orijinaliyle birlikte ara.
+    # Yazımlar eval/sorgu_onbellek.json'da saklanır; ikinci çalıştırmada LLM çağrılmaz.
+    yazici = None
+    if "--yeniden-yaz" in sys.argv:
+        from sorgu import SorguYazici
+        yazici = SorguYazici()
+
     sorular = json.loads(TEST_SETI.read_text(encoding="utf-8"))
     model, kol = model_yukle(), koleksiyon_al()
 
-    cevapli, cevapsiz = [], []
+    cevapli, cevapsiz, yazim_haritasi = [], [], {}
     for s in sorular:
-        sonuclar = list(ara(model, kol, s["soru"], k=MAKS_K))
+        if yazici:
+            yazimlar = yazici.yaz(s["soru"])
+            sonuclar = list(ara_coklu(model, kol, [s["soru"], *yazimlar], k=MAKS_K))
+        else:
+            yazimlar = []
+            sonuclar = list(ara(model, kol, s["soru"], k=MAKS_K))
+        yazim_haritasi[s["soru"]] = yazimlar
         bulunan = [f"{m['kanun_no']}:{m['madde']}" for m, _, _ in sonuclar]
         skorlar = [skor for _, _, skor in sonuclar]
         if not s["dogru"]:
@@ -61,6 +74,8 @@ def main():
         if sira != 1:
             durum = f"{sira}. sırada" if sira else "ilk 10'da YOK"
             print(f"[{durum}] {s['soru']}")
+            if yazim_haritasi[s["soru"]]:
+                print(f"    yeniden yazım: {yazim_haritasi[s['soru']]}")
             print(f"    beklenen: {s['dogru']}  bulunan ilk 3: {bulunan[:3]}")
 
     ilk_skorlar = sorted(skorlar[0] for _, _, _, skorlar in cevapli)

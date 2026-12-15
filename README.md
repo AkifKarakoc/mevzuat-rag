@@ -14,7 +14,9 @@ Her adımın kod parçalarıyla ayrıntılı anlatımı: [docs/NASIL_CALISIR.md]
 download.py   PDF'leri mevzuat.gov.tr'den indirir           -> data/pdf/
 ingest.py     PDF'leri madde bazında parçalara böler        -> data/chunks.jsonl
 embed.py      Parçaları bge-m3 ile vektöre çevirir          -> data/chroma/
+sorgu.py      Soruyu LLM ile hukuki terimlere çevirir (query rewriting)
 search.py     Soruya en yakın maddeleri bulur
+llm.py        Gemini bağlantısı (tek yerde)
 rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
 ```
 
@@ -39,6 +41,13 @@ rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
 - **Vektör veritabanı:** Chroma (yerel, cosine benzerliği).
 - **Tekilleştirme:** Uzun maddelerin birden çok parçası ilk sonuçları kaplamasın diye
   k*4 parça çekilir ve her maddenin yalnızca en yüksek skorlu parçası tutulur.
+- **Query rewriting:** Arama öncesinde LLM, günlük dildeki soruyu kanunun diline çeviren 1-3
+  kısa sorgu yazar ("kapıya gelen satıcı" -> "işyeri dışında kurulan sözleşmelerde cayma
+  hakkı"). Orijinal soru ve yazımların her biriyle ayrı arama yapılır, sonuçlar
+  **Reciprocal Rank Fusion** (RRF) ile birleştirilir: her maddenin puanı, her sorgudaki sırasına
+  göre `Σ 1/(60 + sıra)`. Orijinal soru da aramada kaldığı için kötü bir yazım, doğru bulunan
+  maddeleri kaybettirmez. Talimatta test setinden örnek **yoktur** (test sızıntısı olmasın).
+  Bedeli: soru başına +1 LLM çağrısı (~1-2 sn).
 - **Small-to-big:** Arama en iyi *parçayı* bulur, LLM'e maddenin *tamamı* (örtüşmeler
   atılarak birleştirilmiş) ve dipnotları verilir.
 - **LLM:** `gemini-3-flash-preview` (Vertex AI express mode, API anahtarıyla), sıcaklık 0.
@@ -102,7 +111,7 @@ Soldaki sayı soru ile madde arasındaki cosine benzerliğidir (güven olasılı
 | İnternetten iade kaç gün? | Doğru (14 gün). Doğru madde aramada 5. sıradaydı; madde tamamı verildiği için cevap bulundu. Dipnottaki iptal kararını da doğru tarihle aktardı |
 | Evlenince kaç gün izin? | Doğru (3 gün) ve m.46/m.55 ile ilişkiyi kendisi kurdu (doğrulandı) |
 | Kıdem tazminatı nasıl hesaplanır? (veride yok) | Genel formülün olmadığını açıkça söyledi, uydurmadı; ama ilgisiz ayrıntılarla (KVKK personeli) uzattı |
-| Kapıya gelen satıcı, dönebilir miyim? | "Bulamadım" dedi. Uydurmadı, ama doğru madde (m.47) aramada ilk 5'te değildi; arama hatası cevaba yansıdı |
+| Kapıya gelen satıcı, dönebilir miyim? | İlk sürümde "bulamadım" dedi: doğru madde (m.47) aramada ilk 5'te değildi. Query rewriting'den sonra doğru cevaplanıyor (14 gün) |
 
 ## Değerlendirme
 
@@ -119,6 +128,20 @@ maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
 | Alt parçalara bağlam etiketi + sınırda kesme | 86% | 92% | 94% | 0.903 |
 | Dipnotlar metinden ayrılıp maddeye not olarak bağlandı | 83% | 92% | 94% | 0.884 |
 | Sonuçlar madde bazında tekilleştirildi | 83% | 94% | 97% | 0.889 |
+| Query rewriting, en yüksek skorla birleştirme | 94% | 97% | 97% | 0.963 |
+| Query rewriting, RRF ile birleştirme (**kullanılan**) | 92% | **100%** | **100%** | 0.954 |
+
+`--yeniden-yaz` seçeneği aramayı query rewriting ile ölçer. Yazımlar
+[eval/sorgu_onbellek.json](eval/sorgu_onbellek.json)'da saklanır: tekrar ölçüm LLM çağırmaz ve
+sonuç her seferinde aynı çıkar.
+
+**İki birleştirme yönteminden neden RRF?** "En yüksek skor" yönteminde genel bir yazım
+("kişisel verilerin kanuni olmayan yollarla elde edilmesi") birçok maddeye yüksek skor verip
+sıralamayı ele geçirdi; veri ihlali sorusunun doğru maddesi 6. sıraya düştü ve LLM'e hiç
+verilmeyecekti. RRF ise birden çok sorguda üst sıralarda çıkan maddeyi öne alıyor. LLM'e ilk 5
+madde verildiği için asıl önemli ölçü recall@5: RRF'de tüm doğru maddeler ilk 5'te.
+Dürüst not: iki yöntem arasındaki fark 1-2 soru; 36 soruluk sette bu, gürültüye yakın.
+RRF'yi seçmemin asıl sebebi yukarıdaki somut hata mekanizması.
 
 Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 
@@ -141,9 +164,14 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 | Sürüm | Kaynak gösterdi | Doğru madde kaynak | Cevapsız soruda "bulamadım" | Hakem: doğru | Hakem: uydurma |
 |---|---|---|---|---|---|
 | Prompt v1 | 97% | 97% (35/36) | 67% (2/3) | 97% (35/36) | 0/39 |
+| Prompt v1 + query rewriting (RRF) | 100% | **100% (36/36)** | 67% (2/3) | 100% (36/36) | 0/39 |
 
-- Tek başarısız cevaplı soru (kapıdan satış) bir **arama hatası**: doğru madde LLM'e hiç verilmedi;
-  model uydurmak yerine "bulamadım" dedi.
+- Prompt v1'deki tek başarısız cevaplı soru (kapıdan satış) bir **arama hatasıydı**: doğru madde
+  LLM'e hiç verilmedi, model uydurmak yerine "bulamadım" dedi. Query rewriting'den sonra m.47
+  bulunuyor ve cevap (14 gün, bilgilendirme yoksa +1 yıl) kanun metniyle elle doğrulandı.
+- Query rewriting'in yan etkisi: LLM'e giden maddeler çeşitlendi; bazı cevaplar soruya bağlı ama
+  sorulmamış bilgiler de ekliyor (ör. mola sorusunda m.104'teki para cezası). Bu bilgiler kanunda
+  var, ama aşağıdaki "eski ceza tutarı" sorununa daha sık yol açıyor.
 - Cevapsız 3 sorunun 2'sinde tam "bulamadım" cümlesi; kıdem sorusunda genel formülün
   kaynaklarda olmadığını açıkça söyledi ama ilgili özel durumları sıraladı.
 
@@ -155,7 +183,9 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 2. **Hakemin kaçırdıkları (elle kontrolde bulundu):**
    - *Eski ceza tutarı:* fiyat etiketi sorusunda 2.200 TL cezası kanun metninde yazıyor, ama m.77'nin
      dipnotu güncel (2026) tutarların PDF sonundaki tabloda olduğunu söylüyor; o tablo `ingest.py`'de
-     kesildiği için model güncel tutara erişemedi. Hakem "evet" dedi.
+     kesildiği için model güncel tutara erişemedi. Hakem "evet" dedi. İş Kanunu'nda da benzeri var:
+     m.104'teki "binikiyüz Türk Lirası" kanun metnindeki nominal tutar; model bunu güncel ceza gibi
+     sunuyor.
    - *İlgisiz bilgi:* bazı cevaplar soruyla ilgisiz maddeleri de anlatıyor (ör. KVKK sorusunda İş
      Kanunu'ndaki özlük dosyası). Talimat bunu "kısmen" saymasını istese de hakem "evet" dedi.
    Sonuç: hakem kaba bir filtre; "evet" demediği cevaplar ve rastgele örnekler elle kontrol edilmeli.
@@ -170,7 +200,10 @@ Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırm
   yüksek. Basit bir skor eşiği işe yaramaz; bu kararı LLM vermeli.
 - **Asıl zorluk kelime farkı.** Kullanıcı "iade" der, kanun "cayma hakkı" der. Soru hukuki terimle
   sorulunca doğru madde açık farkla bulunuyor (0.73'e karşı 0.58), günlük dille sorulunca
-  kaçırılıyor. Çözüm adayı: LLM ile sorguyu hukuk diline çevirme (query rewriting).
+  kaçırılıyor. Query rewriting bunu çözdü: recall@1 %83 -> %92, recall@5 %97 -> %100.
+- **Birden çok sorgunun sonuçlarını birleştirmek ayrı bir tasarım kararı.** Skorları doğrudan
+  karşılaştırmak (max) tek bir genel sorgunun sonuçları ele geçirmesine yol açabiliyor;
+  sıraya dayalı birleştirme (RRF) bu açıdan daha sağlam.
 - **Dipnot temizliği aramayı ölçülebilir şekilde değiştirmedi** (fark tek soru, gürültü
   seviyesinde), ama veriyi düzeltti: dipnotlar sayfada fiziksel olarak denk geldikleri maddeye
   karışıyordu. Örneğin m.47/A'nın bir fıkrasını iptal eden Anayasa Mahkemesi kararı notu
@@ -188,8 +221,8 @@ Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırm
 - [x] Sonuçları madde bazında tekilleştirme
 - [x] LLM ile cevap üretme (LangChain + Gemini; kaynak göstererek, cevap yoksa "bulamadım" diyerek)
 - [x] Cevap kalitesini ölçme (kod tabanlı kontroller + LLM-as-judge)
+- [x] Query rewriting (günlük dil -> hukuki terim, RRF ile birleştirme)
 - [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın
 - [ ] Güncel idari para cezası tablolarını (m.77 eki) veriye eklemek
-- [ ] Query rewriting (günlük dil -> hukuki terim)
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking

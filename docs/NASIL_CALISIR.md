@@ -261,10 +261,11 @@ cevap_zinciri = (
     | StrOutputParser()  # cevabı düz metne çevir
 )
 zincir = (
-    RunnablePassthrough.assign(kaynaklar=RunnableLambda(lambda x: bul(x["soru"])))
+    RunnablePassthrough.assign(sorgular=RunnableLambda(lambda x: sorgulari_yaz(x["soru"])))
+    | RunnablePassthrough.assign(kaynaklar=RunnableLambda(lambda x: bul(x["soru"], x["sorgular"])))
     | RunnablePassthrough.assign(cevap=cevap_zinciri)
 )
-sonuc = zincir.invoke({"soru": "..."})   # {"soru", "kaynaklar", "cevap"}
+sonuc = zincir.invoke({"soru": "..."})   # {"soru", "sorgular", "kaynaklar", "cevap"}
 ```
 
 LangChain'de her adım bir **Runnable**'dır ve `|` ile birbirine bağlanır (LCEL: LangChain
@@ -272,7 +273,9 @@ Expression Language). `RunnablePassthrough.assign(...)` girdiyi olduğu gibi ge�
 yeni bir alan ekler. Böylece sonuçta hem cevap hem de kullanılan kaynaklar bulunur; kaynakları
 ekranda gösterebilir, ileride ölçümde kullanabiliriz.
 
-### LLM bağlantısı
+### LLM bağlantısı (`llm.py`)
+
+Cevap üretimi ve query rewriting aynı modeli kullandığı için bağlantı tek dosyada:
 
 ```python
 llm = ChatGoogleGenerativeAI(model="gemini-3-flash-preview", vertexai=True,
@@ -285,6 +288,47 @@ llm = ChatGoogleGenerativeAI(model="gemini-3-flash-preview", vertexai=True,
 - `temperature=0`: aynı soruya mümkün olduğunca aynı cevap; tutarlılık ölçüm için önemli.
 - Gemini 3 cevaplamadan önce "düşünür" (reasoning token'ları); bu, kullanım raporunda ayrıca görünür.
 
+### Query rewriting (`sorgu.py` + `search.ara_coklu`)
+
+Sorun: kullanıcı "kapıya gelen satıcı" der, kanun "iş yeri dışında kurulan sözleşme" der.
+bge-m3 bu iki ifadeyi yeterince yakın bulmuyor. Gemini ise hukuki terimleri biliyor. Arama
+öncesinde ona soruyu kanunun diline çevirtiyoruz:
+
+```python
+class Sorgular(BaseModel):
+    sorgular: list[str] = Field(description="1-3 kısa arama sorgusu, hukuki terimlerle")
+
+zincir = ChatPromptTemplate.from_messages([("system", TALIMAT), ("human", "{soru}")]) \
+         | llm.with_structured_output(Sorgular)
+zincir.invoke({"soru": "Kapıya gelen bir satıcıdan ürün aldım, sözleşmeden dönebilir miyim?"})
+# -> ["İşyeri dışında kurulan sözleşmelerde cayma hakkı",
+#     "Tüketicinin Korunması Hakkında Kanun kapıdan satış cayma süresi"]
+```
+
+`with_structured_output` modelden serbest metin yerine Pydantic nesnesi ister; liste
+ayrıştırmakla uğraşmayız.
+
+Sonra **orijinal soru + yazımlar** ile ayrı ayrı aranır ve sonuçlar **Reciprocal Rank Fusion**
+ile birleştirilir:
+
+```python
+for her_sorgunun_sonuclari in sonuc:
+    for sira, madde in enumerate(maddeler, 1):
+        rrf[madde] += 1 / (60 + sira)      # skor değil, SIRA önemli
+```
+
+- **Neden orijinal soru da var?** Yazım kötü olursa orijinal aramanın bulduğu maddeler kaybolmaz.
+- **Neden skor yerine sıra?** İlk denemede her maddenin en yüksek skorunu aldık; genel bir
+  yazım ("kişisel verilerin kanuni olmayan yollarla elde edilmesi") birçok maddeye yüksek
+  skor verip sıralamayı ele geçirdi ve veri ihlali sorusunun doğru maddesi 6. sıraya düştü.
+  RRF'de birçok sorguda üst sıralarda çıkan madde öne geçer.
+- **Test sızıntısı:** Talimata "iade -> cayma hakkı" gibi örnekler yazmadık. Yazsaydık test
+  sonuçları iyileşirdi ama sistemin gerçekten iyileştiğini değil, test sorularını ezberlediğini
+  gösterirdi.
+- **Önbellek:** Ölçümde yazımlar `eval/sorgu_onbellek.json`'a kaydedilir; tekrar ölçüm LLM
+  çağırmaz, sonuç her seferinde aynı çıkar. `rag.py`'de kalıcı önbellek kapalıdır
+  (kullanıcının soruları diske yazılmasın).
+
 ---
 
 ## 7. Ölçümden öğrenilenler
@@ -292,18 +336,19 @@ llm = ChatGoogleGenerativeAI(model="gemini-3-flash-preview", vertexai=True,
 1. **Benzerlik skoru "cevap var mı?" sorusunu cevaplayamaz.** Cevabı veride olmayan
    kıdem tazminatı sorusu 0,72 aldı; cevaplı soruların medyanından yüksek. Bu kararı LLM verir.
 2. **Asıl zorluk kelime farkı.** Kullanıcı "iade" der, kanun "cayma hakkı" der. Hukuki
-   terimle sorulunca doğru madde açık farkla bulunur. Çözüm adayı: query rewriting.
+   terimle sorulunca doğru madde açık farkla bulunur. Query rewriting ile recall@1 %83'ten
+   %92'ye, recall@5 %97'den %100'e çıktı.
 3. **Her düzeltme aramayı iyileştirmez ama veriyi düzeltebilir.** Dipnot ayırma metrikleri
    değiştirmedi; ama yanlış maddeye karışmış bir Anayasa Mahkemesi iptal notunu doğru
    yere taşıdı. Bu tür hataların zararı cevapta ortaya çıkar.
 4. **Tahminler ölçülmeden doğru kabul edilmemeli.** Bağlam etiketinin belirli bir soruyu
    düzelteceği tahmini tutmadı; "dipnot numaraları hep italik" varsayımı yanlış çıktı.
-
----
-
 5. **Arama hatası cevaba yansır.** "Kapıya gelen satıcı" sorusunda doğru madde ilk 5'te
    olmadığı için model (doğru şekilde, uydurmadan) "bulamadım" dedi. Cevap kalitesinin üst
-   sınırı arama kalitesidir.
+   sınırı arama kalitesidir. Query rewriting'den sonra aynı soru doğru cevaplanıyor.
+6. **Hakem LLM'e de üreticinin gördüğü bağlamın aynısı verilmeli.** Hakeme dipnotları
+   vermeyi unutunca dipnotlardan gelen doğru bilgiler "uydurma" sayıldı (7/39). Ölçüm
+   aracındaki hata, sistemde hata varmış gibi görünür.
 
 ---
 

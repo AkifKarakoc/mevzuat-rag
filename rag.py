@@ -10,20 +10,17 @@ Kullanım:
     python rag.py -i          # etkileşimli
 Gerekli: .env dosyasında GOOGLE_API_KEY (bkz. .env.example)
 """
-import os
 import sys
-from pathlib import Path
 
-from dotenv import load_dotenv
-from langchain_core.output_parsers import StrOutputParser  # noqa: E402
-from langchain_core.prompts import ChatPromptTemplate  # noqa: E402
-from langchain_core.runnables import RunnableLambda, RunnablePassthrough  # noqa: E402
-from langchain_google_genai import ChatGoogleGenerativeAI  # noqa: E402
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 
-from embed import koleksiyon_al, model_yukle  # noqa: E402
-from search import ara  # noqa: E402
+from embed import koleksiyon_al, model_yukle
+from llm import LLM_MODEL, llm_olustur  # noqa: F401  (LLM_MODEL ölçüm kayıtlarında kullanılıyor)
+from search import ara, ara_coklu
+from sorgu import SorguYazici
 
-LLM_MODEL = "gemini-3-flash-preview"  # önizleme modeli: adı değişirse yalnızca burayı güncelle
 K = 5  # LLM'e verilecek madde sayısı
 
 KISA_AD = {
@@ -80,20 +77,25 @@ def madde_tamami(kol, meta) -> str:
     return f"{etiket}\n{govde}"
 
 
-def zincir_kur(llm_dondur: bool = False):
-    """RAG zincirini kurar. llm_dondur=True ise (zincir, llm) döner (ölçümde hakem için)."""
-    load_dotenv(Path(__file__).parent / ".env")
-    anahtar = os.getenv("GOOGLE_API_KEY")
-    if not anahtar:
-        raise SystemExit(".env dosyasında GOOGLE_API_KEY yok (bkz. .env.example)")
+def zincir_kur(llm_dondur: bool = False, yeniden_yaz: bool = True, kalici_onbellek: bool = False):
+    """RAG zincirini kurar.
 
+    llm_dondur=True ise (zincir, llm) döner (ölçümde hakem için).
+    yeniden_yaz=True: soru önce LLM ile hukuki terimlere çevrilir (query rewriting), orijinal soru
+    ve yazımlarla aranır, sonuçlar RRF ile birleştirilir. Soru başına +1 LLM çağrısı.
+    """
     emb_model, kol = model_yukle(), koleksiyon_al()
-    llm = ChatGoogleGenerativeAI(model=LLM_MODEL, vertexai=True, google_api_key=anahtar,
-                                 temperature=0)
+    llm = llm_olustur()
+    yazici = SorguYazici(kalici_onbellek) if yeniden_yaz else None
 
-    def bul(soru: str) -> list[dict]:
+    def sorgulari_yaz(soru: str) -> list[str]:
+        return yazici.yaz(soru) if yazici else []
+
+    def bul(soru: str, yazimlar: list[str]) -> list[dict]:
         sonuclar = []
-        for meta, _, skor in ara(emb_model, kol, soru, k=K):
+        bulunanlar = (ara_coklu(emb_model, kol, [soru, *yazimlar], k=K) if yazimlar
+                      else ara(emb_model, kol, soru, k=K))
+        for meta, _, skor in bulunanlar:
             sonuclar.append({"kimlik": f"{meta['kanun_no']}:{meta['madde']}",
                              "kaynak": kaynak_adi(meta), "baslik": meta.get("baslik", ""),
                              "skor": skor, "metin": madde_tamami(kol, meta),
@@ -108,8 +110,9 @@ def zincir_kur(llm_dondur: bool = False):
         return "\n\n".join(bloklar)
 
     # LCEL zinciri: her adım bir "Runnable", | ile birbirine bağlanır.
-    # 1) {"soru": ...} girdisine "kaynaklar" eklenir (arama)
-    # 2) kaynaklar metne çevrilip prompt'a, oradan LLM'e gider; sonuç "cevap" olarak eklenir
+    # 1) {"soru": ...} girdisine "sorgular" eklenir (query rewriting; kapalıysa boş liste)
+    # 2) "kaynaklar" eklenir (orijinal soru + sorgularla arama)
+    # 3) kaynaklar metne çevrilip prompt'a, oradan LLM'e gider; sonuç "cevap" olarak eklenir
     cevap_zinciri = (
         RunnableLambda(lambda x: {"baglam": baglam_olustur(x["kaynaklar"]), "soru": x["soru"]})
         | PROMPT
@@ -117,7 +120,8 @@ def zincir_kur(llm_dondur: bool = False):
         | StrOutputParser()
     )
     zincir = (
-        RunnablePassthrough.assign(kaynaklar=RunnableLambda(lambda x: bul(x["soru"])))
+        RunnablePassthrough.assign(sorgular=RunnableLambda(lambda x: sorgulari_yaz(x["soru"])))
+        | RunnablePassthrough.assign(kaynaklar=RunnableLambda(lambda x: bul(x["soru"], x["sorgular"])))
         | RunnablePassthrough.assign(cevap=cevap_zinciri)
     )
     return (zincir, llm) if llm_dondur else zincir
@@ -126,7 +130,11 @@ def zincir_kur(llm_dondur: bool = False):
 def yazdir(sonuc: dict):
     print(f"\n### {sonuc['soru']}\n")
     print(sonuc["cevap"].strip())
-    print("\nAranan maddeler:")
+    if sonuc["sorgular"]:
+        print("\nArama sorguları (yeniden yazım):")
+        for s in sonuc["sorgular"]:
+            print(f"  - {s}")
+    print("\nBulunan maddeler:")
     for k in sonuc["kaynaklar"]:
         not_var = " [notlu]" if k["notlar"] else ""
         print(f"  {k['skor']:.3f}  {k['kaynak']:<16} {k['baslik'][:55]}{not_var}")
