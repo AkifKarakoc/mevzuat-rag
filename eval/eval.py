@@ -3,6 +3,7 @@
 Kullanım:
     python eval/eval.py                      # ölç ve sonuçları yazdır
     python eval/eval.py --kaydet "açıklama"  # sonucu eval/gecmis.csv'ye de ekle
+    python eval/eval.py --yeniden-yaz --rerank  # 20 aday + reranker (rerank.py)
 
 Metrikler (sadece cevabı veride olan sorular üzerinden):
     recall@k : Doğru maddelerden en az biri ilk k sonuçta olan soruların oranı.
@@ -20,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from embed import koleksiyon_al, model_yukle  # noqa: E402
-from search import ara, ara_coklu  # noqa: E402
+from search import ara, ara_coklu, ara_rerank  # noqa: E402
 
 KLASOR = Path(__file__).parent
 TEST_SETI = KLASOR / "test_seti.json"
@@ -40,6 +41,11 @@ def main():
         from sorgu import SorguYazici
         yazici = SorguYazici()
 
+    reranker = None
+    if "--rerank" in sys.argv:
+        from rerank import Reranker
+        reranker = Reranker(kalici_onbellek=True)
+
     sorular = json.loads(TEST_SETI.read_text(encoding="utf-8"))
     model, kol = model_yukle(), koleksiyon_al()
 
@@ -50,11 +56,12 @@ def main():
 
     cevapli, cevapsiz, yazim_haritasi = [], [], {}
     for n, s in enumerate(sorular):
-        if yazici:
-            yazimlar = yazim_listesi[n]
+        yazimlar = yazim_listesi[n] if yazici else []
+        if reranker:
+            sonuclar = ara_rerank(model, kol, reranker, s["soru"], yazimlar, k=MAKS_K)
+        elif yazimlar:
             sonuclar = list(ara_coklu(model, kol, [s["soru"], *yazimlar], k=MAKS_K))
         else:
-            yazimlar = []
             sonuclar = list(ara(model, kol, s["soru"], k=MAKS_K))
         yazim_haritasi[s["soru"]] = yazimlar
         bulunan = [f"{m['kanun_no']}:{m['madde']}" for m, _, _ in sonuclar]

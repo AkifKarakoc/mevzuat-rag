@@ -4,6 +4,7 @@ Kullanım:
     python eval/cevap_eval.py                         # kod tabanlı kontroller (~44 LLM çağrısı)
     python eval/cevap_eval.py --hakem                 # + hakem LLM (~88 çağrı)
     python eval/cevap_eval.py --eszamanli 4           # aynı anda en fazla 4 çağrı (varsayılan 8)
+    python eval/cevap_eval.py --rerank-yok            # reranker olmadan (karşılaştırma için)
     python eval/cevap_eval.py --hakem --kaydet "açıklama"
     python eval/cevap_eval.py --limit 3               # ilk 3 soruyla hızlı deneme
 
@@ -284,7 +285,7 @@ def main():
     # --hakem-dosya X.jsonl: cevapları yeniden üretmeden, kayıtlı cevapları hakemden geçir
     dosya = args[args.index("--hakem-dosya") + 1] if "--hakem-dosya" in args else None
 
-    zincir, llm = zincir_kur(llm_dondur=True, kalici_onbellek=True)
+    zincir, llm = zincir_kur(llm_dondur=True, kalici_onbellek=True, rerank="--rerank-yok" not in args)
     kol = koleksiyon_al()
     hakem = llm.with_structured_output(HakemKarari) if hakem_acik else None
     onbellek = HakemOnbellegi()

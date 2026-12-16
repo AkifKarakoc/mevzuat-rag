@@ -1,7 +1,9 @@
 """Adım 5: Soruya, bulunan kanun maddelerine dayanarak cevap üretir (RAG'in "A" ve "G" adımları).
 
 Akış (LangChain zinciri):
-    soru -> [bul: ilgili 5 maddeyi bul, maddelerin tamamını getir]
+    soru -> [yeniden yaz: hukuki terimlerle 1-3 arama sorgusu]
+         -> [bul: 20 aday, reranker ile sırala, en iyi 5'ten puanı eşiğin altındakileri at,
+             kalanların tamamını getir]
          -> [prompt: maddeleri + notları + soruyu şablona yerleştir]
          -> [Gemini: cevap yaz] -> [metne çevir]
 
@@ -19,7 +21,8 @@ from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from embed import koleksiyon_al, model_yukle
 from llm import LLM_MODEL, llm_olustur  # noqa: F401  (LLM_MODEL ölçüm kayıtlarında kullanılıyor)
 from paralel import YEREL_KILIT
-from search import ara, ara_coklu
+from rerank import RERANK_ESIK, Reranker
+from search import ara, ara_coklu, ara_rerank
 from sorgu import SorguYazici
 
 K = 5  # LLM'e verilecek madde sayısı
@@ -94,16 +97,21 @@ def madde_tamami(kol, meta) -> str:
     return f"{etiket}\n{govde}"
 
 
-def zincir_kur(llm_dondur: bool = False, yeniden_yaz: bool = True, kalici_onbellek: bool = False):
+def zincir_kur(llm_dondur: bool = False, yeniden_yaz: bool = True, kalici_onbellek: bool = False,
+               rerank: bool = True):
     """RAG zincirini kurar.
 
     llm_dondur=True ise (zincir, llm) döner (ölçümde hakem için).
     yeniden_yaz=True: soru önce LLM ile hukuki terimlere çevrilir (query rewriting), orijinal soru
     ve yazımlarla aranır, sonuçlar RRF ile birleştirilir. Soru başına +1 LLM çağrısı.
+    rerank=True: 20 aday reranker ile yeniden sıralanır; en iyi K'dan puanı RERANK_ESIK'in
+    altında kalanlar LLM'e VERİLMEZ (ilgisiz madde cevaba karışmasın). Hiçbiri eşiği geçmezse
+    LLM'e kaynak gitmez ve model "bulamadım" der. CPU'da soru başına ~6 sn.
     """
     emb_model, kol = model_yukle(), koleksiyon_al()
     llm = llm_olustur()
     yazici = SorguYazici(kalici_onbellek) if yeniden_yaz else None
+    reranker = Reranker(kalici_onbellek) if rerank else None
 
     def sorgulari_yaz(soru: str) -> list[str]:
         return yazici.yaz(soru) if yazici else []
@@ -115,8 +123,13 @@ def zincir_kur(llm_dondur: bool = False, yeniden_yaz: bool = True, kalici_onbell
 
     def _bul(soru: str, yazimlar: list[str]) -> list[dict]:
         sonuclar = []
-        bulunanlar = (ara_coklu(emb_model, kol, [soru, *yazimlar], k=K) if yazimlar
-                      else ara(emb_model, kol, soru, k=K))
+        if reranker:
+            bulunanlar = [b for b in ara_rerank(emb_model, kol, reranker, soru, yazimlar, k=K)
+                          if b[2] >= RERANK_ESIK]
+        elif yazimlar:
+            bulunanlar = ara_coklu(emb_model, kol, [soru, *yazimlar], k=K)
+        else:
+            bulunanlar = ara(emb_model, kol, soru, k=K)
         for meta, _, skor in bulunanlar:
             sonuclar.append({"kimlik": f"{meta['kanun_no']}:{meta['madde']}",
                              "kaynak": kaynak_adi(meta), "baslik": meta.get("baslik", ""),
@@ -125,6 +138,8 @@ def zincir_kur(llm_dondur: bool = False, yeniden_yaz: bool = True, kalici_onbell
         return sonuclar
 
     def baglam_olustur(kaynaklar: list[dict]) -> str:
+        if not kaynaklar:
+            return "(Soruyla yeterince ilgili kanun maddesi bulunamadı.)"
         bloklar = []
         for k in kaynaklar:
             notlar = k["notlar"] or "(yok)"

@@ -85,6 +85,15 @@ def ara_coklu(model, kol, sorgular: list[str], k: int = 5, birlestirme: str = "r
         yield meta, metin, skor
 
 
+def ara_rerank(model, kol, reranker, soru: str, yazimlar: list[str], k: int = 5) -> list:
+    """bge-m3 (+ yeniden yazımlar varsa RRF) ile ADAY_SAYISI aday bulur, reranker ile yeniden
+    sıralar, en iyi k'yı döndürür: [(meta, metin, rerank_puani), ...]."""
+    from rerank import ADAY_SAYISI
+    adaylar = (list(ara_coklu(model, kol, [soru, *yazimlar], k=ADAY_SAYISI)) if yazimlar
+               else list(ara(model, kol, soru, k=ADAY_SAYISI)))
+    return reranker.sirala(soru, yazimlar, adaylar)[:k]
+
+
 def yazdir(model, kol, soru: str):
     print(f"\n### {soru}")
     for meta, metin, skor in ara(model, kol, soru):

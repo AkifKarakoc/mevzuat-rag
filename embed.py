@@ -9,9 +9,11 @@ import os
 import time
 from pathlib import Path
 
-# Model daha önce indirildiyse Hugging Face'i çevrimdışı moda al: açılışta internete
-# gitmez, daha hızlı açılır. (Kütüphane import edilmeden ÖNCE ayarlanmalı.)
-if (Path.home() / ".cache" / "huggingface" / "hub" / "models--BAAI--bge-m3").exists():
+# Modeller daha önce indirildiyse Hugging Face'i çevrimdışı moda al: açılışta internete
+# gitmez, daha hızlı açılır. (Kütüphane import edilmeden ÖNCE ayarlanmalı.) İkisi de
+# indirilmiş olmalı: biri eksikse çevrimdışı mod onun indirilmesini engellerdi.
+_HUB = Path.home() / ".cache" / "huggingface" / "hub"
+if all((_HUB / d).exists() for d in ("models--BAAI--bge-m3", "models--BAAI--bge-reranker-v2-m3")):
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 import chromadb  # noqa: E402

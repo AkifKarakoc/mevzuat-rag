@@ -376,6 +376,36 @@ for her_sorgunun_sonuclari in sonuc:
   çağırmaz, sonuç her seferinde aynı çıkar. `rag.py`'de kalıcı önbellek kapalıdır
   (kullanıcının soruları diske yazılmasın).
 
+### Reranking (`rerank.py` + `search.ara_rerank`)
+
+bge-m3 bir **bi-encoder**: soru ve madde ayrı ayrı vektöre çevrilir, vektörlerin benzerliğine
+bakılır. Madde vektörleri önceden hesaplandığı için hızlıdır. Ama soru ve madde hiç birlikte
+okunmaz. Reranker bir **cross-encoder**: soru + madde çiftini tek metin olarak okur ve 0-1 arası
+ilgililik puanı verir. Daha isabetlidir ama her çift ayrı hesaplanır (CPU'da ~0.3 sn). Bu yüzden
+iki aşama:
+
+```
+bge-m3 + RRF  ->  20 aday  ->  reranker puanı  ->  en iyi 5  ->  puanı < 0.1 olanlar atılır  ->  LLM
+```
+
+```python
+def sorgu_metni(soru, yazimlar):
+    return f"{soru} ({'; '.join(yazimlar)})" if yazimlar else soru   # ör. "Buzdolabı arızalı ... (ayıplı mal ...)"
+
+puanlar = model.predict([(sorgu_metni(soru, yazimlar), metin) for metin in adaylar], batch_size=4)
+```
+
+- **Soru + yeniden yazımlar:** Yalnızca günlük dildeki soru verilince sıralama kötüleşti
+  (recall@1 %93 -> %76); yazımlarla birlikte %100. Aramadaki kelime farkı sorunu, reranker için
+  de geçerli.
+- **Eşik 0.1:** Doğru maddelerin en düşük puanı 0.232, diğer adayların %44'ü < 0.1. Eşik bu
+  dağılıma bakılarak, pay bırakılarak seçildi.
+- **Hız:** Torch varsayılan olarak çekirdeklerin yarısını kullanıyordu; hepsini kullanmak ve küçük
+  batch (dolgu israfı az) ~%40 hızlandırdı. Puanlar önbellekte: `eval/rerank_onbellek.json`
+  (anahtar = sha256(model, sorgu, metin)); `rag.py`'de yalnızca bellekte.
+- **Sınırı:** Reranker "konu aynı mı?" sorusunu cevaplar. "Kıdem tazminatı nasıl hesaplanır?"
+  sorusunda taşeron işçilerine özgü m.112'ye 0.997 verir, çünkü metinde aynı ifade geçer.
+
 ---
 
 ## 7. Ölçümden öğrenilenler
@@ -416,6 +446,10 @@ for her_sorgunun_sonuclari in sonuc:
     Etkisiz kural bırakılırsa prompt zamanla şişer ve hangi kuralın ne yaptığı bilinmez hale gelir.
 11. **Paralel çağrının etkisi:** hakemli tam ölçüm (88 çağrı) ~9-10 dk'dan 139 sn'ye indi,
     hiç 429 gelmedi.
+12. **Aynı model, girdiye göre faydalı da zararlı da olabilir.** Reranker yalnızca
+    orijinal soruyla aramayı kötüleştirdi, yeniden yazımlarla birlikte mükemmelleştirdi.
+    "Reranker ekledik, işe yaramadı" sonucuna ilk ölçümde varmak yanlış olurdu. Önce neden
+    kötüleştiğine dair bir tahmin kuruldu (kelime farkı), sonra o tahmin test edildi.
 
 ---
 

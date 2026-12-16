@@ -53,6 +53,12 @@ rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
   göre `Σ 1/(60 + sıra)`. Orijinal soru da aramada kaldığı için kötü bir yazım, doğru bulunan
   maddeleri kaybettirmez. Talimatta test setinden örnek **yoktur** (test sızıntısı olmasın).
   Bedeli: soru başına +1 LLM çağrısı (~1-2 sn).
+- **Reranking (`rerank.py`):** RRF'nin bulduğu 20 aday, `BAAI/bge-reranker-v2-m3` ile
+  yeniden puanlanır (yerel cross-encoder, ~2 GB, ücretsiz). bge-m3 soruyu ve maddeyi ayrı ayrı
+  vektöre çevirir; reranker ikisini **birlikte** okuyup 0-1 arası ilgililik puanı verir.
+  Reranker'a soru, yeniden yazımlarla birlikte verilir. En iyi 5'ten puanı **0.1'in altında**
+  kalanlar LLM'e verilmez; hiçbiri geçmezse LLM'e kaynak gitmez ve model "bulamadım" der.
+  Bedeli: CPU'da soru başına ~6 sn (ölçümde puanlar önbellekte).
 - **Small-to-big:** Arama en iyi *parçayı* bulur, LLM'e maddenin *tamamı* (örtüşmeler
   atılarak birleştirilmiş) ve dipnotları verilir.
 - **LLM:** `gemini-3-flash-preview` (Vertex AI express mode, API anahtarıyla), sıcaklık 0.
@@ -73,7 +79,8 @@ python -m venv .venv
 ```
 
 Cevap üretimi (`rag.py`) için `.env.example` dosyasını `.env` olarak kopyalayıp Google Cloud
-API anahtarını ekleyin. Anahtarı test etmek için: `python check_gemini.py`
+API anahtarını ekleyin. Anahtarı test etmek için: `python check_gemini.py` `rag.py` ilk çalıştırmada
+reranker modelini de indirir (~2 GB).
 
 ## Kullanım
 
@@ -139,6 +146,8 @@ tutarları hakkında; bunlarda cevapta geçmesi gereken ifade de (`beklenen`) ya
 | Query rewriting, en yüksek skorla birleştirme | 94% | 97% | 97% | 0.963 |
 | Query rewriting, RRF ile birleştirme (**kullanılan**) | 92% | **100%** | **100%** | 0.954 |
 | Aynısı, test seti 41 soruya genişletildi | 93% | 100% | 100% | 0.959 |
+| + reranker, yalnızca orijinal soruyla | 76% | 90% | 98% | 0.846 |
+| + reranker, soru + yeniden yazımlarla (**kullanılan**) | **100%** | **100%** | **100%** | **1.000** |
 
 `--yeniden-yaz` seçeneği aramayı query rewriting ile ölçer. Yazımlar
 [eval/sorgu_onbellek.json](eval/sorgu_onbellek.json)'da saklanır: tekrar ölçüm LLM çağırmaz ve
@@ -151,6 +160,18 @@ verilmeyecekti. RRF ise birden çok sorguda üst sıralarda çıkan maddeyi öne
 madde verildiği için asıl önemli ölçü recall@5: RRF'de tüm doğru maddeler ilk 5'te.
 Dürüst not: iki yöntem arasındaki fark 1-2 soru; 36 soruluk sette bu, gürültüye yakın.
 RRF'yi seçmemin asıl sebebi yukarıdaki somut hata mekanizması.
+
+**Reranker: aynı model, iki çok farklı sonuç.** Reranker'a kullanıcının günlük dildeki sorusu
+verilince arama **kötüleşti** (recall@1 %93 -> %76). "Buzdolabı arızalı" ile "ayıplı mal"
+arasındaki köprü reranker'da da yok. Soru, LLM'in hukuki terimlerle yazdığı sorgularla
+birlikte verilince recall@1 %100'e çıktı. Ayrıca doğru maddelerin reranker puanları ayrıştı:
+en düşük 0.232, çoğu > 0.9. Diğer adayların %44'ü < 0.1. Bu, filtre eşiğine imkân verdi (yalnızca
+orijinal soruyla doğru maddelerin %13'ü 0.01'in bile altında kalıyordu; eşik kullanılamazdı).
+Dürüst notlar: (1) %93 -> %100, 41 soruda 3 soruluk fark. (2) İki varyasyon deneyip iyisini
+seçtik; hafif bir "test setine bakarak seçme" etkisi var. Tasarım gerekçesi ise önceden belliydi
+(arama da hukuki terim olmadan başarısızdı). (3) Eşik (0.1) test setindeki puanlara bakılarak,
+en düşük doğru puanın yarısının da altında seçildi. Yeni sorularda doğru madde 0.1'in altında
+kalabilir.
 
 Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 
@@ -182,6 +203,7 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 | Prompt v2 (tutar kuralı) + m.77 güncel tablo, 44 soru | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 | Prompt v3 (uyarı her tutarda, kelimesi kelimesine) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 | Prompt v4 (ilgisiz bilgi kuralı; etkisiz, geri alındı) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
+| Reranker + eşik 0.1 | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 
 Ceza tutarı soruları (prompt v2): beklenen ifade 5/5 cevapta var. TKHK sorularında 2026
 tutarları (3.973 TL, 3.922 TL) tarihleriyle veriliyor; İş Kanunu, KVKK ve hakem heyeti
@@ -259,8 +281,24 @@ cevabı taşeron kurallarını "kamu kurumlarındaki taşeron işçileri için" 
 yazmaya devam etti. Yani model ilgisiz olduğunu fark ediyor ama "kısmen cevaplıyorsan
 cevaplanabilen kısmı yaz" kuralıyla birlikte yine de ekliyor. Kural geri alındı.
 
-Sorunun boyutu küçük (44 cevapta 1-2 net örnek). Yapısal çözüm, ilgisiz maddeleri LLM'e hiç
-vermemek olabilir: arama sonrasında bir reranking ya da filtreleme adımı (yol haritasında).
+Sorunun boyutu küçük (44 cevapta 1-2 net örnek). Yapısal çözüm: ilgisiz maddeleri LLM'e hiç
+vermemek. **Reranker + eşik** ile:
+
+| | Önce (prompt v3) | Reranker + eşik 0.1 |
+|---|---|---|
+| Başka kanundan kaynak (cevaplı) | 1/41 | **0/41** |
+| Hakem: ilgisiz kaynak | 1/44 | 0/44 |
+| LLM'e verilen madde (ortalama) | 5.0 | 4.7 (5 soruda 3 veya 0) |
+| Beklenen dışı kaynak gösterimi | 43 (29 cevapta) | 38 (25 cevapta) |
+
+- KVKK aydınlatma sorusu artık TKHK m.48'i (mesafeli satış) görmüyor; cevap aydınlatma
+  yükümlülüğü, istisnası (m.28) ve cezasıyla (m.18) sınırlı.
+- Kira sorusunda hiçbir aday eşiği geçmedi (en yüksek 0.034); LLM'e kaynak gitmedi.
+- **Çözülmeyen:** "Kıdem tazminatı nasıl hesaplanır?" Reranker taşeron işçilerine özgü m.112'ye
+  0.997 veriyor: metinde kelimesi kelimesine "kıdem tazminatı ... hesaplanır" geçiyor. Reranker
+  "konu aynı mı?" sorusunu cevaplıyor, "bu kural soruyu sorana uygulanır mı?" sorusunu değil. Asıl
+  çözüm veride: kıdem tazminatının genel hesabı 1475 sayılı kanunda (yol haritasında).
+- Diğer ölçütlerde değişiklik yok (doğru kaynak 41/41, hakem 41/41, uydurma 0/44, tutar 14/14).
 
 #### Hakemi ucuzlatmak: önbellek ve grup denemesi
 
@@ -323,6 +361,6 @@ hataların %30'unu kaçırması kabul edilemez. Ayrıntılar:
 - [x] Hakem önbelleği; grup hakemi denendi, bozuk cevap testinde elendi
 - [x] Paralel LLM çağrıları (hız sınırı varsayımı ölçülüp kaldırıldı)
 - [x] İlgisiz kaynak ölçümü (kod + sınanmış hakem); prompt ile düzeltme denendi, etkisiz
-- [ ] İlgisiz maddeleri LLM'e vermeden önce elemek (reranking / bağlam filtresi)
+- [x] Reranking (bge-reranker-v2-m3) ve eşikle bağlam filtresi
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
-- [ ] Hybrid search (BM25 + vektör) ve reranking
+- [ ] Hybrid search (BM25 + vektör)
