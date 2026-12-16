@@ -3,6 +3,19 @@
 Türk mevzuatı üzerinde soru-cevap yapan bir RAG (Retrieval-Augmented Generation) sistemi.
 LLM, RAG ve vektör araması konularını adım adım öğrenmek için geliştirilen bir proje.
 
+> [!WARNING]
+> **Hukuki dayanağı yoktur.** Bu proje yalnızca öğrenme amaçlı bir yazılım denemesidir. Ürettiği
+> cevaplar hukuki görüş veya hukuki danışmanlık değildir; hiçbir hukuki işlemde, uyuşmazlıkta,
+> başvuruda veya kararda dayanak olarak kullanılamaz.
+>
+> - Cevaplar bir yapay zekâ modeli tarafından üretilir; yanlış, eksik veya yanıltıcı olabilir.
+> - Yalnızca birkaç kanunu kapsar. Yönetmelikler, tebliğler, içtihatlar ve diğer mevzuat yoktur.
+> - Kanun metinleri belirli bir tarihte indirilmiştir; sonraki değişiklikler ve güncel tutarlar
+>   yansımamış olabilir.
+>
+> Hukuki bir sorununuz varsa bir avukata veya yetkili kuruma başvurun. Güncel ve resmî metin
+> için [mevzuat.gov.tr](https://www.mevzuat.gov.tr) esas alınmalıdır.
+
 **Kapsanan kanunlar:** 4857 sayılı İş Kanunu, 6502 sayılı Tüketicinin Korunması Hakkında Kanun,
 6698 sayılı Kişisel Verilerin Korunması Kanunu ve 1475 sayılı (eski) İş Kanunu'nun hâlâ
 yürürlükteki tek maddesi olan m.14 kıdem tazminatı (kaynak: [mevzuat.gov.tr](https://www.mevzuat.gov.tr)).
