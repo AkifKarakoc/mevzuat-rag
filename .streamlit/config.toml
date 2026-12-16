@@ -1,0 +1,9 @@
+[browser]
+# Streamlit'in kullanım istatistiği göndermesini kapat
+gatherUsageStats = false
+
+[server]
+headless = true
+# Yalnızca bu bilgisayardan erişilsin: varsayılan tüm ağ arayüzleridir; yerel ağdaki biri
+# arayüzü açıp senin API anahtarınla soru sorabilir.
+address = "localhost"

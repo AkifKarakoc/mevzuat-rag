@@ -19,6 +19,7 @@ sorgu.py      Soruyu LLM ile hukuki terimlere çevirir (query rewriting)
 search.py     Soruya en yakın maddeleri bulur
 llm.py        Gemini bağlantısı (tek yerde)
 rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
+app.py        Tarayıcıda soru-cevap arayüzü; cevap akarak gelir (Streamlit)
 ```
 
 ### Tasarım kararları
@@ -106,7 +107,31 @@ reranker modelini de indirir (~2 GB).
 
 Soldaki sayı soru ile madde arasındaki cosine benzerliğidir (güven olasılığı değildir).
 
-### Cevap üretme
+### Arayüz
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Tarayıcıda http://localhost:8501 açılır. Her soruda adımlar geldikçe gösterilir (arama sorguları,
+bulunan maddeler), cevap kelime kelime akar; altında kaynak maddelerin tam metni (açılır kutu,
+reranker puanıyla) ve her adımın süresi yazar. Arayüz yalnızca bu bilgisayardan erişilebilir
+(`.streamlit/config.toml`: `address = "localhost"`); Streamlit varsayılan olarak bütün ağ
+arayüzlerini dinler ve yerel ağdaki biri senin API anahtarınla soru sorabilirdi. Kullanıcı
+soruları diske yazılmaz.
+
+**Akış (streaming) beklemeyi kısaltmaz, görünür yapar.** Ölçülen iki soru:
+
+| Soru | Yeniden yazım | Arama + reranker | İlk kelime | Cevabın kalanı | Toplam |
+|---|---|---|---|---|---|
+| Askerlik ve kıdem (ilk soru) | 4.4 sn | 13.4 sn | 12.4 sn | 2.1 sn | 32.4 sn |
+| Kira (cevapsız, 0 madde) | 5.9 sn | 7.2 sn | 3.0 sn | 0.1 sn | 16.2 sn |
+
+Cevabın yazılması (akan kısım) 0.1-2 sn; beklemenin neredeyse tamamı ondan önce: LLM'in ilk
+kelimesine kadar geçen süre ve CPU'daki reranker. Yani akış burada küçük bir kazanç; asıl
+hızlanma bu iki adımda aranmalı.
+
+### Cevap üretme (komut satırı)
 
 ```powershell
 .\.venv\Scripts\python.exe rag.py "İnternetten aldığım kıyafeti kaç gün içinde iade edebilirim?"
@@ -386,4 +411,6 @@ hataların %30'unu kaçırması kabul edilemez. Ayrıntılar:
 - [x] İlgisiz kaynak ölçümü (kod + sınanmış hakem); prompt ile düzeltme denendi, etkisiz
 - [x] Reranking (bge-reranker-v2-m3) ve eşikle bağlam filtresi
 - [x] 1475 sayılı kanun (kıdem tazminatı, m.14)
-- [ ] Hybrid search (BM25 + vektör)
+- [x] Arayüz (Streamlit) ve akış (streaming)
+- [ ] Hybrid search (BM25 + vektör). Ertelendi: arama mevcut test setinde zaten 46/46; fark
+      ölçmek için önce BM25'in güçlü olduğu türden (tam terim, madde numarası) sorular gerekir

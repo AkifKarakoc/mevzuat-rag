@@ -410,6 +410,29 @@ puanlar = model.predict([(sorgu_metni(soru, yazimlar), metin) for metin in adayl
 - **Sınırı:** Reranker "konu aynı mı?" sorusunu cevaplar. "Kıdem tazminatı nasıl hesaplanır?"
   sorusunda taşeron işçilerine özgü m.112'ye 0.997 verir, çünkü metinde aynı ifade geçer.
 
+### Arayüz ve akış (`app.py`)
+
+LCEL zincirinde akış için kod değişikliği gerekmedi: `zincir.invoke(...)` yerine
+`zincir.stream(...)` çağrılınca zincir her adımın çıktısını hazır olduğu anda verir:
+
+```python
+for parca in zincir.stream({"soru": soru}):
+    # {"soru": ...}           hemen
+    # {"sorgular": [...]}     yeniden yazım bitince
+    # {"kaynaklar": [...]}    arama + reranker bitince
+    # {"cevap": "İş söz"}     LLM'in her parçası, birçok kez
+```
+
+`RunnablePassthrough.assign` her yeni anahtarı ayrı bir parça olarak akıtır; LLM ve
+`StrOutputParser` akışı destekler, bu yüzden cevap parça parça gelir. `app.py` ilk üç adımı bir
+durum kutusunda (`st.status`) gösterir, cevap parçalarını `st.write_stream`'e verir.
+
+- Modeller `st.cache_resource` ile bir kez yüklenir; Streamlit her etkileşimde betiği baştan
+  çalıştırdığı için bu olmasa her soruda bge-m3 ve reranker yeniden yüklenirdi.
+- Konuşma geçmişi `st.session_state`'te (yalnızca tarayıcı sekmesi açıkken; diske yazılmaz).
+- Ölçülen süreler (README'de tablo): cevabın akan kısmı 0.1-2 sn, ondan önceki adımlar 15-30 sn.
+  Akış beklemeyi kısaltmaz, nerede geçtiğini gösterir.
+
 ---
 
 ## 7. Ölçümden öğrenilenler
@@ -469,5 +492,6 @@ puanlar = model.predict([(sorgu_metni(soru, yazimlar), metin) for metin in adayl
 - **`.gitignore`:** `.venv`, `data/` (scriptlerle yeniden üretilebilir) ve `.env`
   (API anahtarı) GitHub'a gönderilmez.
 - **`.env.example`:** API anahtarı dosyasının şablonu.
+- **`.streamlit/config.toml`:** arayüz yalnızca `localhost`'ta açılır; kullanım istatistiği kapalı.
 - **`check_gemini.py`:** API anahtarının çalıştığını test eder (anahtarı yazdırmaz).
   Anahtar Vertex AI express mode üzerinden `gemini-3-flash-preview` ile çalışır.
