@@ -17,6 +17,19 @@ from rag import zincir_kur
 
 st.set_page_config(page_title="Mevzuat RAG", page_icon="⚖️")
 
+# README'deki uyarının aynısı
+UYARI = """**Hukuki dayanağı yoktur.** Bu proje yalnızca öğrenme amaçlı bir yazılım denemesidir. Ürettiği
+cevaplar hukuki görüş veya hukuki danışmanlık değildir; hiçbir hukuki işlemde, uyuşmazlıkta,
+başvuruda veya kararda dayanak olarak kullanılamaz.
+
+- Cevaplar bir yapay zekâ modeli tarafından üretilir; yanlış, eksik veya yanıltıcı olabilir.
+- Yalnızca birkaç kanunu kapsar. Yönetmelikler, tebliğler, içtihatlar ve diğer mevzuat yoktur.
+- Kanun metinleri belirli bir tarihte indirilmiştir; sonraki değişiklikler ve güncel tutarlar
+  yansımamış olabilir.
+
+Hukuki bir sorununuz varsa bir avukata veya yetkili kuruma başvurun. Güncel ve resmî metin için
+[mevzuat.gov.tr](https://www.mevzuat.gov.tr) esas alınmalıdır."""
+
 ORNEK_SORULAR = [
     "İşe yeni başladım, deneme süresi en fazla kaç ay olabilir?",
     "İnternetten aldığım kıyafeti kaç gün içinde iade edebilirim?",
@@ -102,8 +115,9 @@ def cevapla(zincir, soru: str) -> dict:
 def main():
     st.title("⚖️ Mevzuat RAG")
     adlar = [ad if ad.startswith(no) else f"{no} sayılı {ad}" for no, ad in KANUNLAR.items()]
+    st.warning(UYARI, icon="⚠️")
     st.caption("Kapsanan kanunlar: " + ", ".join(adlar) + " (yalnızca m.14)"
-               + ". Cevaplar yalnızca bu kanunların maddelerine dayanır; hukuki danışmanlık yerine geçmez.")
+               + ". Cevaplar yalnızca bu kanunların maddelerine dayanır.")
 
     zincir = zincir_al()
     gecmis = st.session_state.setdefault("gecmis", [])
