@@ -8,6 +8,9 @@ KANUNLAR = {
     "4857": "İş Kanunu",
     "6502": "Tüketicinin Korunması Hakkında Kanun",
     "6698": "Kişisel Verilerin Korunması Kanunu",
+    # Eski İş Kanunu: 4857 ile yürürlükten kalktı, AMA kıdem tazminatını düzenleyen 14. maddesi
+    # hâlâ yürürlükte (4857 m.120). Kıdem tazminatının hesabı yalnızca burada.
+    "1475": "1475 sayılı İş Kanunu",
 }
 
 URL = "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.{no}.pdf"

@@ -6,3 +6,4 @@ tarih,aciklama,model,soru_sayisi,kaynak_var,dogru_kaynak,cevapli_bulamadim,cevap
 2026-12-16,"prompt v3: tutar uyarısı her tutar için, kelimesi kelimesine",gemini-3-flash-preview,44,1.000,1.000,0.000,0.667,1.000,1.000,0.000,1.000,1.000,,
 2026-12-16,"prompt v4: ilgisiz bilgi kuralı (etkisiz, geri alındı)",gemini-3-flash-preview,44,1.000,1.000,0.000,0.667,1.000,1.000,0.000,1.000,1.000,0.024,0.023
 2026-12-16,reranker + eşik 0.1 (ilgisiz madde LLM'e verilmez),gemini-3-flash-preview,44,1.000,1.000,0.000,0.667,1.000,1.000,0.000,1.000,1.000,0.000,0.000
+2026-12-16,1475 m.14 eklendi; 49 soru,gemini-3-flash-preview,49,1.000,1.000,0.000,1.000,1.000,1.000,0.000,1.000,1.000,0.043,0.020

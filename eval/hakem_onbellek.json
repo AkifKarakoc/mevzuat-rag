@@ -1212,5 +1212,259 @@
 "uydurma": false,
 "ilgisiz": [],
 "aciklama": "Cevap, aydınlatma yükümlülüğüne aykırılık durumunda uygulanacak ceza miktarını, kapsamını ve istisnalarını referans metne uygun ve eksiksiz bir şekilde açıklamaktadır."
+},
+"5510025453ba882951ac69043cd54670e2b614e44df98ef73c31bc4d142da64e": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, İş Kanunu madde 15'teki süreleri (2 ay ve toplu sözleşme ile 4 ay) referans metne uygun ve eksiksiz bir şekilde sunmaktadır."
+},
+"5a8e4b5bdb1c5fd23d40146d131c620ce62162561553d9e4e77bd6ed15f3e007": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metindeki fazla çalışma ve fazla sürelerle çalışma ücret artış oranlarını, maden işçileri istisnasını, serbest zaman alternatifini ve yaptırımları eksiksiz ve doğru bir şekilde sunmaktadır."
+},
+"124a8af2223010661254351cd7966c5cd416fcb2eb8397b46dcb47ed5fa7d068": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metinlerdeki haftalık çalışma süresi sınırlarını, özel durumları ve ilgili yasal kısıtlamaları eksiksiz ve doğru bir şekilde aktarmıştır."
+},
+"a6585abf2344ab3b9d984a66741f2380a1931e170a2969e29ad8367b016a7077": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metindeki güncel süreleri ve doğum sonrası hakları eksiksiz ve doğru bir şekilde aktarmıştır."
+},
+"016e852863166d524ce08fb7560c285c425bd75648745c5f913d58d30f3d3757": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, 5 yıl çalışan işçinin izin süresini ilgili kanun maddesine göre doğru hesaplamış ve istisnalar ile kullanım detaylarını kaynaklara uygun şekilde sunmuştur."
+},
+"a3ca369826459301a2e3c50b7cbfcac98fa5edbe79faae8ab032c0df0e8268dd": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, İş Kanunu Madde 74'teki süt izni düzenlemelerini referans metne uygun olarak eksiksiz ve doğru bir şekilde aktarmaktadır."
+},
+"41e440990295386629b50ddb4287fcfb344db5935707437e36dada2be6b39181": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen İş Kanunu maddelerindeki şartları ve süreleri eksiksiz ve doğru bir şekilde aktarmaktadır."
+},
+"2bda9e40e98a96415e0b769e03ec866cf56b44fa455cbb755035fdddd3e25c9b": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [
+"İş K. geçici m.10"
+],
+"aciklama": "Sistem soruyu ilgili kanun maddelerine dayanarak doğru şekilde cevaplamış ancak güncelliğini yitirmiş geçici bir maddeyi (Geçici m.10) ilgisiz bir not olarak eklemiştir."
+},
+"a6132953a209db7b6e317055b1e011b641a2dc0a6e55a00c6a9242c4e371f581": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen İş Kanunu maddelerindeki ihbar sürelerini, istisnaları ve özel durumları eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"11fd4a59a9bb17c491f4e14be5138287e61fa85a4d9583b87ecf5f11ccb58747": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, İş Kanunu Ek Madde 2'de yer alan evlilik durumunda 3 gün ücretli izin verileceği bilgisini doğru ve eksiksiz bir şekilde sunmuştur."
+},
+"2a4298696b2f945814654950c18f880cf3da170497dfeb69bfd3cd2df87526c1": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, İş Kanunu madde 59 ve 103'e dayanarak soruyu eksiksiz ve doğru bir şekilde yanıtlamaktadır."
+},
+"823ea996caa10f931586afc0526b4665a2e3dfaffecc909d760bcb7b40c56139": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, İş Kanunu madde 68'deki ara dinlenmesi sürelerini doğru bir şekilde aktarmış ve ilgili diğer maddelerle (m.67 ve m.104) desteklemiştir."
+},
+"3894d7c0c1429a075c948f0185a2ab3bf6a1d13992238cf76b9f2b6a49d4baf9": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, İş Kanunu'nun ilgili maddelerindeki yaş sınırlarını ve istisnaları referans metne uygun ve eksiksiz bir şekilde açıklamaktadır."
+},
+"ab976257574f06b8b5e0c8885efbb641b1e049ebebffd23e6a3323da0a9727bf": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, İş Kanunu madde 69 ve 41'deki gece çalışması sürelerini, istisnaları ve dinlenme şartlarını referans metne tam uyumlu ve eksiksiz bir şekilde açıklamaktadır."
+},
+"56449de63a8f4176b6769b3107eadf68fde84d3e0ef488b419ae10fca29c4f34": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, yeni ve yenilenmiş ürünler için kanunda belirtilen asgari garanti sürelerini referans maddelere uygun ve eksiksiz bir şekilde açıklamıştır."
+},
+"211c30c241d91454767775ac07bbe3321b0347bc11eb318b43e53cec2ce81dae": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, referans verilen TKHK m.10 ve m.11 hükümlerindeki seçimlik hakları, ispat yükünü ve süreleri eksiksiz ve doğru bir şekilde aktarmıştır."
+},
+"b2aca8475b7fee8d8ca5e70fbdffc417113aca7a2835547373f490ceff0068b8": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metinlerde yer alan 5 yıllık zamanaşımı süresini, yürürlük tarihlerini ve özel durumları eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"92fe8d14d9dd556cb393e3e01e2618628cdd3f9630ecd79868877a49762395d3": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, TKHK m.48 kapsamında mesafeli sözleşmelerdeki cayma hakkını ve sürelerini referans metne tam uyumlu ve eksiksiz bir şekilde açıklamaktadır."
+},
+"9766ea7d6f6767036827d5720e5f1358116be40c28c5e37da7a85b68b05381ad": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen TKHK m.24 ve m.49 hükümlerine tam uyumlu olup cayma süresi, bildirim ve geri ödeme şartlarını eksiksiz açıklamaktadır."
+},
+"2b955cdf5a6ac534a12041b9786aa04d3aaf7a6fb414d694e6dd6555ce8ae7ff": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metindeki parasal sınırları, tüketici işlemi şartını ve başvuru mercilerini eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"80453a058449b65cb4936ea5e07fb3e169d50abd1d50f0188408a74b30ee0236": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen kanun maddelerindeki abonelik sözleşmelerinin feshi ve mesafeli sözleşmelerdeki cayma hakkı hükümlerini eksiksiz ve doğru bir şekilde aktarmaktadır."
+},
+"d803068f44b5ee9a7069c38962a9b1ef000a3a195db54628498907b60750bfa2": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen kanun maddelerindeki süreleri ve ispat yüküne ilişkin süre sınırını eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"db96bb14268f80d20bbf3b0944b2346f17c2a7b20f1afaf300b33cc9899b633a": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, KVKK Madde 5'teki rıza dışı işleme şartlarını ve Madde 6'daki özel nitelikli veri istisnalarını referans metne uygun ve eksiksiz bir şekilde açıklamaktadır."
+},
+"da9dbcca5b9f0964a3b40ac6edd1b89396e08ca4ab5cf1898d0d18ee49d149b8": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen kanun maddelerindeki faiz indirimi yükümlülüğünü ve konut kredilerindeki tazminat istisnasını eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"d55ab8de5dea1aada45296373d653b160dfc3b060c24ce1b2b9700d13007f3f8": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, KVKK Madde 11'de yer alan ilgili kişinin haklarını referans metne uygun ve eksiksiz bir şekilde sunmaktadır."
+},
+"48b699385dae0523fe1a2a3f8d6752205600b7668d568e0a29568761a120132b": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, sağlık verilerinin işlenme şartlarını KVKK Madde 6'daki güncel düzenlemelere uygun ve eksiksiz bir şekilde açıklamaktadır."
+},
+"1ac82c24bbc07716f186333e0f8704eb8d2dffd1fb2b6ecbded5c0fb5fe8bd8c": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metinlerdeki başvuru süreleri, şikayet yolu ve tazminat haklarını doğru ve eksiksiz bir şekilde aktarmıştır."
+},
+"4ed0122d4849c975ef4a0ab801028d48e4b25e1d5168803b5886698f69e0f817": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, KVKK Madde 7 ve 11'e dayanarak verilerin silinmesini isteme hakkını ve bu hakkın kapsamını doğru ve eksiksiz bir şekilde açıklamıştır."
+},
+"95d6503f31ae507be798d5dc512999443212811db636e4055d76f2a969373c0e": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, KVKK Madde 12'de yer alan teknik/idari tedbir alma, denetim yapma ve ihlal bildirimi yükümlülüklerini referans metne uygun olarak doğru bir şekilde aktarmıştır."
+},
+"719b5ca4da0761cde5b4d1eeb534cf3c2491ed661cf743deef79c7b7bc327ad1": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, kaynaklarda ceza miktarının bulunmadığını doğru bir şekilde tespit etmiş ve ilgili kanun maddesine (KVKK m.17) atıf yaparak doğru yönlendirmede bulunmuştur."
+},
+"c5fd8e3cdd863533d9e53782bc3d2e4b30f2e23517fc1f69595d92860b7f1093": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, raftaki fiyat ile kasa fiyatı farkı durumunda uygulanacak kuralı ve 2026 yılı için geçerli olan güncel ceza miktarını referans metne uygun olarak doğru şekilde belirtmiştir."
+},
+"22e6c2fb857ffe1999ef92fc879fdfc9b613a3e0f6058db5fc04b17e503bcb50": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, 2024 değişikliği sonrası güncel KVKK Madde 9 hükümlerini ve Madde 11'deki ilgili hakkı eksiksiz ve doğru bir şekilde aktarmaktadır."
+},
+"cf3fc9d3415195160bb8f639818b010b2f8431e2dcc766c0c1e8287c43d6c9c7": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metindeki ceza miktarını ve cezayı verecek yetkili makamı eksiksiz ve doğru bir şekilde aktarmıştır."
+},
+"046e2be0c911c446b35b612322b107ab35830645ae569e70046fa91086b1fcef": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, garanti belgesi vermeme yükümlülüğünü ve buna ilişkin güncel para cezasını referans metindeki tabloya uygun şekilde doğru tespit etmiştir."
+},
+"c18c102f4ae57aedda023450f9afe582d8b00554e08bee984e3449189be86385": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans metinde belirtilen 30.000 TL sınırını ve bu tutarın altındaki başvuruların zorunlu olduğunu doğru şekilde aktarmıştır."
+},
+"481689a6539ba9995e46f89c852de2c137970273d689339fd60d52e1cd1aa412": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, aydınlatma yükümlülüğüne aykırılık cezasını ve bu yükümlülüğün istisnalarını referans metinlere tam uyumlu şekilde açıklamıştır."
+},
+"5b543581346d7008d106121f7d2aa111201c12f3891fe3cc4d1bb9ccd8ee3fe5": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, verilen kaynaklarda sorunun cevabının bulunmadığını doğru bir şekilde tespit etmiştir."
+},
+"c37b5f3a9062e557d812e109758079f340a32a65b7d23837f9698ceb53b99ee6": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, 1475 sayılı İş Kanunu'nun 14. maddesindeki kadın işçinin evlilik nedeniyle fesih hakkını ve tazminat hesaplama usulünü eksiksiz ve doğru bir şekilde aktarmıştır."
+},
+"6d6b69e6241db99159624fb280695f64a1450c6b38a6b1188d0b3f6e91104f69": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, 1475 sayılı Kanun'un 14. maddesinde yer alan tazminat hesabına para ile ölçülebilen menfaatlerin dahil edileceği hükmünü doğru şekilde uygulamıştır."
+},
+"3f37b0a0e7574c0d197afa04243a6cd60de7e9581c0317ae1fb261e5bec7175f": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, referans verilen kanun maddelerine uygun olarak kıdem tazminatı şartlarını, hesaplanmasını ve askerlik sonrası işe dönüş haklarını eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"b470a903c69888db425c32959bf8f5de8d654c7d90587b822ba1b1fd854765c6": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Sistem, kıdem tazminatı hesaplama usullerini, esas alınan ücreti, tavan sınırını ve kamu alt işveren işçilerine dair özel durumu referans metinlere tam uyumlu ve eksiksiz şekilde açıklamıştır."
+},
+"4e947d6975cde94e31f9af4d613a0d9793c6a8aeed984f7d77c1a956d8addfcd": {
+"dogru": "evet",
+"uydurma": false,
+"ilgisiz": [],
+"aciklama": "Cevap, 1475 sayılı İş Kanunu'nun 14. maddesinde yer alan kıdem tazminatı tavanına ilişkin hükmü doğru ve eksiksiz bir şekilde aktarmaktadır."
 }
 }

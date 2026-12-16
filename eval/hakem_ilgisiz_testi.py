@@ -54,6 +54,8 @@ def ilk_cumle(kol, kimlik: str) -> tuple[str, str]:
 
 def boz(kol, kayit: dict, tur: str) -> dict | None:
     kanun = kayit["dogru_maddeler"][0].split(":")[0]
+    if kanun not in EKLENECEK:  # ör. 1475: tek maddelik kanun, "aynı kanun" eklemesi yapılamaz
+        return None
     hedef = EKLENECEK[kanun][tur]
     if hedef in kayit["dogru_maddeler"] or hedef in kayit["gosterilen_kaynaklar"]:
         return None

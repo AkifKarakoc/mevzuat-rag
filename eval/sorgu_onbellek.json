@@ -215,5 +215,30 @@
   "Tüketici hakem heyeti parasal sınırları",
   "Tüketici hakem heyetine başvuru zorunluluğu sınırı",
   "Tüketici uyuşmazlıklarında görevli merci parasal limitler"
+ ],
+ "gemini-3-flash-preview|v1|Askere gideceğim için işten ayrılırsam kıdem tazminatı alır mıyım?": [
+  "muvazzaf askerlik nedeniyle iş sözleşmesinin feshi kıdem tazminatı",
+  "askerlik hizmeti dolayısıyla işten ayrılma kıdem tazminatı şartları",
+  "1475 sayılı İş Kanunu 14. madde askerlik kıdem tazminatı"
+ ],
+ "gemini-3-flash-preview|v1|Kıdem tazminatının bir üst sınırı var mı?": [
+  "Kıdem tazminatı tavanı ve yasal dayanağı",
+  "1475 sayılı İş Kanunu madde 14 kıdem tazminatı üst sınırı",
+  "Kıdem tazminatına esas tavan ücret belirlemesi"
+ ],
+ "gemini-3-flash-preview|v1|Kıdem tazminatı hesaplanırken yemek ve yol parası da maaşa eklenir mi?": [
+  "Kıdem tazminatı hesabına esas ücretin kapsamı ve unsurları",
+  "Kıdem tazminatı hesaplamasında yemek ve yol yardımının dahil edilmesi",
+  "Giydirilmiş brüt ücret tanımı ve kıdem tazminatı"
+ ],
+ "gemini-3-flash-preview|v1|İşsizlik maaşı almak için kaç gün çalışmış olmam gerekir?": [
+  "İşsizlik ödeneği hak kazanma şartları ve prim gün sayısı",
+  "4447 sayılı İşsizlik Sigortası Kanunu yararlanma koşulları",
+  "İş sözleşmesinin feshinden önceki son üç yıl prim ödeme günleri"
+ ],
+ "gemini-3-flash-preview|v1|Evlendikten sonra işten ayrılırsam kıdem tazminatı alabilir miyim?": [
+  "Kadın işçinin evlilik nedeniyle iş sözleşmesini feshi ve kıdem tazminatı hakkı",
+  "1475 sayılı İş Kanunu madde 14 evlilik sebebiyle fesih",
+  "Evlenen kadının kıdem tazminatına hak kazanma şartları"
  ]
 }

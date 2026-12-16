@@ -31,6 +31,8 @@ KISA_AD = {
     "İş Kanunu": "İş K.",
     "Tüketicinin Korunması Hakkında Kanun": "TKHK",
     "Kişisel Verilerin Korunması Kanunu": "KVKK",
+    # "İş K." İÇERMEMELİ: ölçüm kodu kaynakları bu kısaltmalarla tanıyor (eval/cevap_eval.py)
+    "1475 sayılı İş Kanunu": "1475 s.K.",
 }
 
 # Kanun metnindeki para tutarları (cezalar, parasal sınırlar) çoğu zaman eskidir: her yıl yeniden

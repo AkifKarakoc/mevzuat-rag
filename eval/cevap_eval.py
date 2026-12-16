@@ -85,8 +85,8 @@ def tutar_kontrolu(cevap: str) -> tuple[int, list[str]]:
 
 
 # Cevaptaki kaynakları yakalar: [İş K. m.15], [TKHK m.48, Not 14], [İş K. ek m.2], [İş K. m.112/a]
-KAYNAK_RE = re.compile(r"(İş K\.|TKHK|KVKK)\s+(geçici m\.|ek m\.|m\.)\s*(\d+(?:/[A-Z])?)")
-KANUN_NO = {"İş K.": "4857", "TKHK": "6502", "KVKK": "6698"}
+KAYNAK_RE = re.compile(r"(İş K\.|TKHK|KVKK|1475 s\.K\.)\s+(geçici m\.|ek m\.|m\.)\s*(\d+(?:/[A-Z])?)")
+KANUN_NO = {"İş K.": "4857", "TKHK": "6502", "KVKK": "6698", "1475 s.K.": "1475"}
 ON_EK = {"geçici m.": "GEÇİCİ ", "ek m.": "EK ", "m.": ""}
 
 
@@ -111,14 +111,20 @@ def kaynaklari_cikar(cevap: str) -> set:
     return {f"{KANUN_NO[k]}:{ON_EK[t]}{n}" for k, t, n in KAYNAK_RE.findall(cevap)}
 
 
+# 1475 (yalnızca m.14 kıdem tazminatı) ile 4857 aynı alanı düzenler: biri diğerinin "başka kanunu"
+# sayılmaz. Örnek: askerlik nedeniyle kıdem sorusunda 4857 m.31 (askerlik dönüşü işe alınma) ilgili.
+KANUN_AILESI = {"1475": "4857"}
+
+
 def kanun_disi(kayit: dict) -> list[str]:
     """Soru bir kanunla ilgiliyken başka kanundan gösterilen kaynaklar (cevapsız sorularda boş).
     "Beklenen maddeler dışındaki her kaynak" ölçülmüyor: bunların çoğu faydalı yan bilgi
     (ihlalin cezası, istisnası, zamanaşımı); başka kanun ise neredeyse her zaman ilgisiz."""
-    kanunlar = {m.split(":")[0] for m in kayit["dogru_maddeler"]}
+    aile = lambda no: KANUN_AILESI.get(no, no)  # noqa: E731
+    kanunlar = {aile(m.split(":")[0]) for m in kayit["dogru_maddeler"]}
     if not kanunlar:
         return []
-    return sorted(g for g in kayit["gosterilen_kaynaklar"] if g.split(":")[0] not in kanunlar)
+    return sorted(g for g in kayit["gosterilen_kaynaklar"] if aile(g.split(":")[0]) not in kanunlar)
 
 
 class HakemKarari(BaseModel):

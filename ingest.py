@@ -183,6 +183,11 @@ def baslik_dahil_bas(metin: str, bas: int) -> int:
     # Başlıklar kısa olur ve noktalama ile bitmez; madde metni satırları genelde biter.
     if satir and len(satir) < 100 and not satir.endswith((".", ";", ":", ",", ")")):
         return satir_bas
+    # Eski kanunlarda (1475) başlık iki noktayla biter: "Kıdem tazminatı:". Madde içindeki
+    # "aşağıdaki hallerde:" gibi satırlarla karışmasın diye yalnızca kısa ve büyük harfle
+    # başlayan satırlar kabul edilir.
+    if satir.endswith(":") and len(satir) < 40 and satir[0].isupper():
+        return satir_bas
     return bas
 
 
@@ -199,6 +204,11 @@ def maddelere_bol(metin: str):
         on_ek = turkce_buyuk((m.group(1) or "").strip())
         madde_no = f"{on_ek} {m.group(2)}".strip()
         yield madde_no, metin[bas:son].strip()
+
+
+# Mülga madde aralıkları tek madde değildir: "Madde 15-110- (Mülga: ...)", "Ek Madde 1-4- (...)".
+# MADDE_RE bunları "Madde 15" diye yakalar; kayıt olarak eklenirse yanıltıcı olur, atlanır.
+ARALIK_RE = re.compile(r"^(?:(?:Ek\s+)?(?:GEÇİCİ|Geçici|EK|Ek)\s+)?(?:MADDE|Madde)\s+\d+(?:/[A-Za-z])?-\s?\d")
 
 
 def uzunsa_bol(metin: str):
@@ -229,7 +239,7 @@ def baslik_ayir(madde_metni: str):
     ilk, _, geri = madde_metni.partition("\n")
     if MADDE_RE.match(ilk):  # başlıksız madde
         return "", madde_metni
-    return ilk.strip(), geri.strip()
+    return ilk.strip().rstrip(":").strip(), geri.strip()  # eski kanunlarda "Kıdem tazminatı:"
 
 
 def madde_adi(madde_no: str) -> str:
@@ -274,6 +284,8 @@ def main():
                     notlar.append(bagli_tablo[1])
 
                 baslik, govde = baslik_ayir(madde_metni)
+                if ARALIK_RE.match(govde):
+                    continue
                 etiket = baglam_etiketi(ad, madde_no, baslik)
                 for j, parca in enumerate(uzunsa_bol(govde)):
                     kayit = {

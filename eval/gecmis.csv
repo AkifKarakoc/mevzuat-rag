@@ -8,3 +8,4 @@ tarih,aciklama,soru_sayisi,recall@1,recall@3,recall@5,mrr
 2026-12-15,query rewriting v1 + RRF birleştirme,36,0.917,1.000,1.000,0.954
 2026-12-15,"test seti 44 soru (+5 ceza tutarı), m.77 tablosu notlarda",41,0.927,1.000,1.000,0.959
 2026-12-16,"reranker bge-reranker-v2-m3 (20 aday, soru+yazımlar)",41,1.000,1.000,1.000,1.000
+2026-12-16,"1475 m.14 eklendi; test seti 49 soru (+5 kıdem, +1 cevapsız)",46,1.000,1.000,1.000,1.000

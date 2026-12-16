@@ -4,7 +4,8 @@ Türk mevzuatı üzerinde soru-cevap yapan bir RAG (Retrieval-Augmented Generati
 LLM, RAG ve vektör araması konularını adım adım öğrenmek için geliştirilen bir proje.
 
 **Kapsanan kanunlar:** 4857 sayılı İş Kanunu, 6502 sayılı Tüketicinin Korunması Hakkında Kanun,
-6698 sayılı Kişisel Verilerin Korunması Kanunu (kaynak: [mevzuat.gov.tr](https://www.mevzuat.gov.tr)).
+6698 sayılı Kişisel Verilerin Korunması Kanunu ve 1475 sayılı (eski) İş Kanunu'nun hâlâ
+yürürlükteki tek maddesi olan m.14 kıdem tazminatı (kaynak: [mevzuat.gov.tr](https://www.mevzuat.gov.tr)).
 
 ## Nasıl çalışır?
 
@@ -35,7 +36,13 @@ rag.py        Bulunan maddelere dayanarak Gemini ile cevap üretir (LangChain)
   (`aykırılık³⁴`) ile sayfa altındaki 34 numaralı dipnot eşleştirilir ve maddenin `notlar`
   alanına yazılır. Notlar embedding'e girmez (aramayı bozmasın), cevap üretirken LLM'e
   verilecek; çünkü bazıları hükmün geçerliliğini değiştirir (ör. Anayasa Mahkemesi iptal
-  kararları). 3 kanundaki 82 dipnotun tamamı bağlanıyor.
+  kararları). İlk 3 kanundaki 82 dipnotun tamamı bağlanıyor.
+- **1475 sayılı kanun:** 4857 ile yürürlükten kalktı, ama kıdem tazminatını düzenleyen m.14
+  hâlâ yürürlükte; kıdem tazminatının hesabı yalnızca burada. PDF'te diğer maddeler
+  "Madde 15-110- (Mülga ...)" gibi aralıklarla geçiyor; bunlar kayıt olarak eklenmiyor (tek madde
+  değiller). Eski kanunlarda madde başlığı iki noktayla biter ("Kıdem tazminatı:"); parçalama
+  bunu tanıyacak şekilde genişletildi. Diğer 3 kanunun 377 parçası değişmedi (karşılaştırıldı).
+  Kaynak etiketi `[1475 s.K. m.14]`.
 - **Güncel ceza tablosu maddeye bağlanır:** TKHK PDF'inin sonunda m.77'deki para cezalarının
   2026 tutarlarını gösteren resmi tablo var (fiyat etiketi cezası metinde 2.200 TL, tabloda
   3.973 TL). Diğer ek tablolar (değişiklik listeleri, kadro cetveli) atılır, bu tablo m.77'nin
@@ -129,9 +136,11 @@ Soldaki sayı soru ile madde arasındaki cosine benzerliğidir (güven olasılı
 
 ## Değerlendirme
 
-[eval/test_seti.json](eval/test_seti.json): günlük dille yazılmış 41 soru ve her birinin doğru
-maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru. Son 5 soru ceza
-tutarları hakkında; bunlarda cevapta geçmesi gereken ifade de (`beklenen`) yazılı.
+[eval/test_seti.json](eval/test_seti.json): günlük dille yazılmış 46 soru ve her birinin doğru
+maddesi (kanun metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru. 5 soru ceza
+tutarları hakkında; bunlarda cevapta geçmesi gereken ifade de (`beklenen`) yazılı. 5 soru
+kıdem tazminatı (1475 m.14) hakkında. Cevapsız sorulardan biri ("İşsizlik maaşı için kaç gün
+çalışmak gerekir?") bilerek iş hukukuna komşu seçildi: cevabı başka bir kanunda.
 
 ```powershell
 .\.venv\Scripts\python.exe eval\eval.py --kaydet "açıklama"
@@ -148,6 +157,7 @@ tutarları hakkında; bunlarda cevapta geçmesi gereken ifade de (`beklenen`) ya
 | Aynısı, test seti 41 soruya genişletildi | 93% | 100% | 100% | 0.959 |
 | + reranker, yalnızca orijinal soruyla | 76% | 90% | 98% | 0.846 |
 | + reranker, soru + yeniden yazımlarla (**kullanılan**) | **100%** | **100%** | **100%** | **1.000** |
+| + 1475 m.14 eklendi, 46 soru (+5 kıdem) | 100% | 100% | 100% | 1.000 |
 
 `--yeniden-yaz` seçeneği aramayı query rewriting ile ölçer. Yazımlar
 [eval/sorgu_onbellek.json](eval/sorgu_onbellek.json)'da saklanır: tekrar ölçüm LLM çağırmaz ve
@@ -204,6 +214,16 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 | Prompt v3 (uyarı her tutarda, kelimesi kelimesine) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 | Prompt v4 (ilgisiz bilgi kuralı; etkisiz, geri alındı) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 | Reranker + eşik 0.1 | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
+| + 1475 m.14, 49 soru | 100% | 100% (46/46) | **100% (3/3)** | 100% (46/46) | 0/49 |
+
+**1475 m.14 eklendikten sonra** (elle kontrol edildi): kıdem tazminatının hesabı, evlilik
+(kadın işçi, 1 yıl içinde), askerlik, yan menfaatler (yemek/yol) ve tavan soruları m.14'ten doğru
+cevaplanıyor. Cevapsız 3 sorunun 3'ünde de ilk kez "bulamadım" dendi. Küçük kusurlar: hesaplama
+cevabında kanundaki "yüzde usulü" yerine "prim" yazılmış; askerlik cevabındaki "en az bir tam yıl
+çalışmış olmanız gerekir" ifadesi metinde açıkça geçmiyor, model "her geçen tam yıl" ifadesinden
+çıkarmış. Kod ölçütü `kanun_disi`, 1475 ile 4857'yi ayrı kanun saydığı için askerlik sorusundaki
+4857 m.31'i (askerlik dönüşü işe alınma; ilgili) yanlışlıkla işaretledi; ikisi artık aynı aile
+sayılıyor (`KANUN_AILESI`). `cevap_gecmis.csv`'deki bu çalıştırmanın satırı eski tanımla (2/46).
 
 Ceza tutarı soruları (prompt v2): beklenen ifade 5/5 cevapta var. TKHK sorularında 2026
 tutarları (3.973 TL, 3.922 TL) tarihleriyle veriliyor; İş Kanunu, KVKK ve hakem heyeti
@@ -297,7 +317,10 @@ vermemek. **Reranker + eşik** ile:
 - **Çözülmeyen:** "Kıdem tazminatı nasıl hesaplanır?" Reranker taşeron işçilerine özgü m.112'ye
   0.997 veriyor: metinde kelimesi kelimesine "kıdem tazminatı ... hesaplanır" geçiyor. Reranker
   "konu aynı mı?" sorusunu cevaplıyor, "bu kural soruyu sorana uygulanır mı?" sorusunu değil. Asıl
-  çözüm veride: kıdem tazminatının genel hesabı 1475 sayılı kanunda (yol haritasında).
+  çözüm veride: kıdem tazminatının genel hesabı 1475 sayılı kanunda. **1475 eklendikten sonra**
+  soru cevaplanıyor (30 günlük ücret, son ücret, yan menfaatler, tavan); taşeron satırı
+  (m.112) ise hâlâ cevapta. Aynı türden yeni bir örnek: zamanaşımı cevabına Soma maden işçilerine
+  özgü geçici m.11 girdi; hakem bunu da yakalamadı.
 - Diğer ölçütlerde değişiklik yok (doğru kaynak 41/41, hakem 41/41, uydurma 0/44, tutar 14/14).
 
 #### Hakemi ucuzlatmak: önbellek ve grup denemesi
@@ -362,5 +385,5 @@ hataların %30'unu kaçırması kabul edilemez. Ayrıntılar:
 - [x] Paralel LLM çağrıları (hız sınırı varsayımı ölçülüp kaldırıldı)
 - [x] İlgisiz kaynak ölçümü (kod + sınanmış hakem); prompt ile düzeltme denendi, etkisiz
 - [x] Reranking (bge-reranker-v2-m3) ve eşikle bağlam filtresi
-- [ ] 1475 sayılı kanun (kıdem tazminatı)
+- [x] 1475 sayılı kanun (kıdem tazminatı, m.14)
 - [ ] Hybrid search (BM25 + vektör)

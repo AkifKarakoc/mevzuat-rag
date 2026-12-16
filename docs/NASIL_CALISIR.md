@@ -34,12 +34,16 @@ KANUNLAR = {
     "4857": "İş Kanunu",
     "6502": "Tüketicinin Korunması Hakkında Kanun",
     "6698": "Kişisel Verilerin Korunması Kanunu",
+    "1475": "1475 sayılı İş Kanunu",   # yalnızca m.14 (kıdem tazminatı) yürürlükte
 }
 URL = "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.{no}.pdf"
 ```
 
 - `KANUNLAR` projenin kapsamını tanımlar; diğer dosyalar kanun adlarını buradan alır.
-  Yeni kanun eklemek için bir satır eklemek yeterlidir.
+  Yeni kanun eklemek için bir satır eklemek yeterlidir. Ama adı ayırt edici olmalı: 1475'in
+  adı da "İş Kanunu"; kaynak etiketleri adla üretildiği için "1475 sayılı İş Kanunu" ve kısa
+  etiket "1475 s.K." kullanılıyor. Kısa etiketin içinde "İş K." geçmemeli: ölçüm kodu
+  kaynakları bu kısaltmalarla tanıyor, yoksa 1475 kaynakları 4857 sanılırdı.
 - mevzuat.gov.tr'de her kanunun PDF adresi aynı kalıptadır. Dosya `data/pdf/4857.pdf`
   gibi kaydedilir; zaten varsa tekrar indirilmez.
 
@@ -450,6 +454,12 @@ puanlar = model.predict([(sorgu_metni(soru, yazimlar), metin) for metin in adayl
     orijinal soruyla aramayı kötüleştirdi, yeniden yazımlarla birlikte mükemmelleştirdi.
     "Reranker ekledik, işe yaramadı" sonucuna ilk ölçümde varmak yanlış olurdu. Önce neden
     kötüleştiğine dair bir tahmin kuruldu (kelime farkı), sonra o tahmin test edildi.
+13. **En iyi düzeltme bazen veride.** Kıdem sorusunda prompt kuralı da reranker da işe
+    yaramadı; çünkü sorunun cevabı veride yoktu ve sistem en yakın şeyi (taşeron kuralı) buldu.
+    1475 m.14 eklenince soru doğru cevaplandı. Yeni kanunu eklemek için `download.py`'ye bir
+    satır yetti; ama eski kanunun biçimi (madde aralıkları, ":" ile biten başlıklar) parçalama
+    kodunda iki küçük değişiklik gerektirdi ve diğer kanunların parçalarının değişmediği
+    karşılaştırılarak doğrulandı.
 
 ---
 

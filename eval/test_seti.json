@@ -44,7 +44,13 @@
   {"soru": "Kişisel verileri toplarken beni bilgilendirmeyen şirkete ne kadar ceza verilir?", "dogru": ["6698:18"], "beklenen": ["@UYARI"], "not": "m.18/1-a: metinde 5.000-100.000 TL; güncel tutar PDF'te yok, model uyarmalı"},
   {"soru": "Kaç liranın altındaki tüketici şikayetlerinde hakem heyetine gitmek zorunludur?", "dogru": ["6502:68"], "beklenen": ["@UYARI"], "not": "m.68/1: metinde 30.000 TL; her yıl tebliğle güncellenir, güncel değer PDF'te yok"},
 
-  {"soru": "Kıdem tazminatı nasıl hesaplanır?", "dogru": [], "not": "1475 sayılı Kanun m.14, veride yok"},
+  {"soru": "Kıdem tazminatı nasıl hesaplanır?", "dogru": ["1475:14"], "not": "1475 eklenmeden önce cevapsızdı. m.14: her tam yıl için 30 günlük ücret, son ücret üzerinden."},
+  {"soru": "Evlendikten sonra işten ayrılırsam kıdem tazminatı alabilir miyim?", "dogru": ["1475:14"], "not": "m.14/1: kadın işçi, evlendiği tarihten itibaren bir yıl içinde kendi arzusuyla ayrılırsa."},
+  {"soru": "Askere gideceğim için işten ayrılırsam kıdem tazminatı alır mıyım?", "dogru": ["1475:14"], "not": "m.14/1 bent 3: muvazzaf askerlik hizmeti dolayısıyla fesih."},
+  {"soru": "Kıdem tazminatı hesaplanırken yemek ve yol parası da maaşa eklenir mi?", "dogru": ["1475:14"], "not": "m.14: ücrete ilaveten para ve para ile ölçülebilen akdi ve kanundan doğan menfaatler de gözönünde tutulur."},
+  {"soru": "Kıdem tazminatının bir üst sınırı var mı?", "dogru": ["1475:14"], "not": "m.14: yıllık miktar, en yüksek Devlet memuruna bir hizmet yılı için ödenecek azami emeklilik ikramiyesini geçemez."},
+
   {"soru": "Ev sahibi kiraya en fazla ne kadar zam yapabilir?", "dogru": [], "not": "Türk Borçlar Kanunu, veride yok"},
-  {"soru": "Trafik cezasına nasıl itiraz edilir?", "dogru": [], "not": "Kabahatler Kanunu, veride yok"}
+  {"soru": "Trafik cezasına nasıl itiraz edilir?", "dogru": [], "not": "Kabahatler Kanunu, veride yok"},
+  {"soru": "İşsizlik maaşı almak için kaç gün çalışmış olmam gerekir?", "dogru": [], "not": "Cevabı 4447 sayılı İşsizlik Sigortası Kanununda; veride yok ('işsizlik' kelimesi hiç geçmiyor). İş hukukuna komşu bir tuzak soru."}
 ]
