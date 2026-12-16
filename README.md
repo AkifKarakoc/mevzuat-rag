@@ -181,6 +181,7 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
 | Prompt v1 + query rewriting (RRF) | 100% | **100% (36/36)** | 67% (2/3) | 100% (36/36) | 0/39 |
 | Prompt v2 (tutar kuralı) + m.77 güncel tablo, 44 soru | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 | Prompt v3 (uyarı her tutarda, kelimesi kelimesine) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
+| Prompt v4 (ilgisiz bilgi kuralı; etkisiz, geri alındı) | 100% | 100% (41/41) | 67% (2/3) | 100% (41/41) | 0/44 |
 
 Ceza tutarı soruları (prompt v2): beklenen ifade 5/5 cevapta var. TKHK sorularında 2026
 tutarları (3.973 TL, 3.922 TL) tarihleriyle veriliyor; İş Kanunu, KVKK ve hakem heyeti
@@ -227,6 +228,39 @@ yanlıştı. Kod kontrolü yazılınca düzeltildi. Elle sayım yerine kod kontr
 
 Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırmanın cevapları:
 [eval/cevap_sonuclari/](eval/cevap_sonuclari/)
+
+#### İlgisiz kaynak: ölçüm ve başarısız bir prompt denemesi
+
+Cevapların 26-29/44'ü test setindeki beklenen maddeler dışında da kaynak gösteriyor. Ama bunların
+çoğu faydalı yan bilgi: hack sorusunda o ihlalin cezası (KVKK m.18), ihbar sorusunda istisnalar
+(m.25, m.29). Bu yüzden "beklenen dışında kaynak" ölçülmüyor. Bunun yerine iki ölçüt var:
+
+- **Kod: başka kanundan kaynak (`kanun_disi`).** Dar ama kesin. Örneğin KVKK sorusuna TKHK m.48
+  (mesafeli satış) kaynak gösterilmesi.
+- **Hakem: `ilgisiz_kaynaklar`.** Sorulan şey: "Bu bilgi, soruyu soranın durumuna dair bir şey
+  söylüyor mu?" İstisna, ceza, süre ve başvuru yolu ilgisiz sayılmıyor. Hakem sınandı
+  (`eval/hakem_ilgisiz_testi.py`): 10 cevaba ilgisiz bir maddenin gerçek ilk cümlesi kaynağıyla
+  eklendi.
+
+| Eklenen ilgisiz madde | Hakem yakaladı |
+|---|---|
+| Başka kanundan | 5/5 |
+| Aynı kanunun alakasız konusundan | 4/5 |
+
+  Asıl 44 cevapta hakem yalnızca 1'ini işaretledi. Elle kontrolde: "Kıdem tazminatı nasıl
+  hesaplanır?" cevabında yalnızca kamu kurumlarındaki taşeron işçilerine özgü hesap kuralları var,
+  ve hakem bunu kaçırdı. **Hakem, konusu tamamen farklı bilgiyi yakalıyor; "aynı konu, başka kişi
+  grubu" türünü kaçırabiliyor.** (Elle kontrolde ben de yanıldım: geçici m.8'i ilgisiz sanmıştım,
+  oysa zamanaşımının geçiş hükmü.)
+
+**Prompt v4** ("yalnızca soruyu soranın durumuna uygulanan bilgileri yaz; belirli gruba özgü
+hükümleri ve süresi dolmuş geçici hükümleri yazma") **işe yaramadı**. İki örnek değişmedi; kıdem
+cevabı taşeron kurallarını "kamu kurumlarındaki taşeron işçileri için" diye açıkça niteleyerek
+yazmaya devam etti. Yani model ilgisiz olduğunu fark ediyor ama "kısmen cevaplıyorsan
+cevaplanabilen kısmı yaz" kuralıyla birlikte yine de ekliyor. Kural geri alındı.
+
+Sorunun boyutu küçük (44 cevapta 1-2 net örnek). Yapısal çözüm, ilgisiz maddeleri LLM'e hiç
+vermemek olabilir: arama sonrasında bir reranking ya da filtreleme adımı (yol haritasında).
 
 #### Hakemi ucuzlatmak: önbellek ve grup denemesi
 
@@ -288,6 +322,7 @@ hataların %30'unu kaçırması kabul edilemez. Ayrıntılar:
 - [x] Tutar uyarısını bütün cevaplarda ölçmek ve uygulatmak (prompt v3)
 - [x] Hakem önbelleği; grup hakemi denendi, bozuk cevap testinde elendi
 - [x] Paralel LLM çağrıları (hız sınırı varsayımı ölçülüp kaldırıldı)
-- [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın (ör. "Kıdem tazminatı nasıl hesaplanır?" cevabına KVKK m.27 katılıyor)
+- [x] İlgisiz kaynak ölçümü (kod + sınanmış hakem); prompt ile düzeltme denendi, etkisiz
+- [ ] İlgisiz maddeleri LLM'e vermeden önce elemek (reranking / bağlam filtresi)
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking

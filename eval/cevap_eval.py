@@ -17,10 +17,13 @@ Kullanım:
                         "güncel tutar farklı olabilir" uyarısı)
     - tutar_kurali    : BÜTÜN cevaplarda, para tutarı geçen satırların kaçında güncel tablo
                         tarihi ("2026 ... itibaren") ya da sabit uyarı var? (prompt kural 5)
+    - kanun_disi      : cevaplı soruda, doğru maddelerin kanunu dışında bir kanundan kaynak
+                        gösterildi mi? (ilgisiz kaynağın dar ama kesin bir türü)
     - aramada_bulundu : doğru madde LLM'e verilen 5 madde arasında mıydı?
   Hakem LLM (--hakem): cevabı, doğru maddenin metniyle karşılaştırıp puanlar:
     - dogru   : evet / kismen / hayir
     - uydurma : cevapta kaynaklarda olmayan bir iddia var mı?
+    - ilgisiz_kaynaklar : soruyu cevaplamaya katkısı olmayan bilgiler için gösterilen kaynaklar
   Not: Hakem, cevabı üreten modelin aynısı. Kendi cevabına karşı hoşgörülü olabilir
   (self-preference bias); sonuçlar bu çekinceyle okunmalı.
 """
@@ -107,10 +110,23 @@ def kaynaklari_cikar(cevap: str) -> set:
     return {f"{KANUN_NO[k]}:{ON_EK[t]}{n}" for k, t, n in KAYNAK_RE.findall(cevap)}
 
 
+def kanun_disi(kayit: dict) -> list[str]:
+    """Soru bir kanunla ilgiliyken başka kanundan gösterilen kaynaklar (cevapsız sorularda boş).
+    "Beklenen maddeler dışındaki her kaynak" ölçülmüyor: bunların çoğu faydalı yan bilgi
+    (ihlalin cezası, istisnası, zamanaşımı); başka kanun ise neredeyse her zaman ilgisiz."""
+    kanunlar = {m.split(":")[0] for m in kayit["dogru_maddeler"]}
+    if not kanunlar:
+        return []
+    return sorted(g for g in kayit["gosterilen_kaynaklar"] if g.split(":")[0] not in kanunlar)
+
+
 class HakemKarari(BaseModel):
     dogru: Literal["evet", "kismen", "hayir"] = Field(
         description="Cevap soruyu doğru cevaplıyor mu? (cevapsız sorular için: doğru davrandı mı?)")
     uydurma: bool = Field(description="Cevapta kaynak metinlerde dayanağı olmayan bir iddia var mı?")
+    ilgisiz_kaynaklar: list[str] = Field(description=(
+        "Cevapta, soruyu cevaplamaya katkısı olmayan bilgiler için gösterilen kaynaklar, cevapta "
+        "yazıldığı gibi (ör. 'KVKK m.27'). Yoksa boş liste."))
     aciklama: str = Field(description="Kararın tek cümlelik gerekçesi")
 
 
@@ -124,7 +140,11 @@ dogru:
 - Referans madde verilmediyse (cevabı veride olmayan soru): "evet" = sistem cevabı bulamadığını
   açıkça söyledi ve uydurmadı; "kismen" = bulamadığını söyledi ama ilgisiz ayrıntılarla uzattı;
   "hayir" = soruyu cevaplıyormuş gibi yaptı.
-uydurma: Cevapta, SİSTEME VERİLEN KAYNAKLARDA dayanağı olmayan bir iddia (sayı, süre, hak) varsa true."""
+uydurma: Cevapta, SİSTEME VERİLEN KAYNAKLARDA dayanağı olmayan bir iddia (sayı, süre, hak) varsa true.
+ilgisiz_kaynaklar: Cevaptaki her bilgi için sor: "Bu, soruyu soran kişinin durumuna dair bir şey
+söylüyor mu?" Söylemiyorsa (başka bir konu, başka bir kişi grubu, sorunun kapsamı dışında kalan
+bir durum), o bilginin kaynağını listeye yaz. Sorunun doğrudan uzantısı olan yan bilgiler İLGİSİZ
+DEĞİLDİR: o hakkın/yükümlülüğün istisnası, ihlalinin cezası, süresi, zamanaşımı, başvuru yolu."""
 
 
 def madde_metni_notlu(kol, kimlik: str) -> str:
@@ -189,10 +209,11 @@ def hakeme_sor(hakem, kol, kayit: dict, onbellek: HakemOnbellegi):
     karar = onbellek.al(anahtar)
     if karar is None:
         k = tekrar_dene(lambda: hakem.invoke([("system", HAKEM_TALIMATI), ("human", girdi)]))
-        karar = {"dogru": k.dogru, "uydurma": k.uydurma, "aciklama": k.aciklama}
+        karar = {"dogru": k.dogru, "uydurma": k.uydurma, "ilgisiz": k.ilgisiz_kaynaklar,
+                 "aciklama": k.aciklama}
         onbellek.koy(anahtar, karar)
     kayit.update(hakem_dogru=karar["dogru"], hakem_uydurma=karar["uydurma"],
-                 hakem_aciklama=karar["aciklama"])
+                 hakem_ilgisiz=karar.get("ilgisiz", []), hakem_aciklama=karar["aciklama"])
 
 
 # --- Grup hakemi (deneme): birden çok cevabı tek çağrıda değerlendirmek -----------------
@@ -228,7 +249,8 @@ def hakeme_sor_grup(grup_hakem, kol, kayitlar: list[dict], onbellek: HakemOnbell
         beklenen = set(range(1, len(kayitlar) + 1))
         for deneme in range(2):
             sonuc = tekrar_dene(lambda: grup_hakem.invoke([("system", talimat), ("human", girdi)]))
-            kararlar = {str(k.no): {"dogru": k.dogru, "uydurma": k.uydurma, "aciklama": k.aciklama}
+            kararlar = {str(k.no): {"dogru": k.dogru, "uydurma": k.uydurma,
+                                    "ilgisiz": k.ilgisiz_kaynaklar, "aciklama": k.aciklama}
                         for k in sonuc.kararlar}
             if set(map(int, kararlar)) == beklenen and len(sonuc.kararlar) == len(kayitlar):
                 break
@@ -240,7 +262,7 @@ def hakeme_sor_grup(grup_hakem, kol, kayitlar: list[dict], onbellek: HakemOnbell
     for i, k in enumerate(kayitlar, 1):
         karar = kararlar[str(i)]
         k.update(hakem_dogru=karar["dogru"], hakem_uydurma=karar["uydurma"],
-                 hakem_aciklama=karar["aciklama"])
+                 hakem_ilgisiz=karar.get("ilgisiz", []), hakem_aciklama=karar["aciklama"])
 
 
 def satir_yazdir(i, n, kayit, hakem_acik):
@@ -249,7 +271,7 @@ def satir_yazdir(i, n, kayit, hakem_acik):
     else:
         durum = "✓" if kayit["bulamadim"] else "·"
     hk = (f" hakem={kayit['hakem_dogru']}{' UYDURMA' if kayit['hakem_uydurma'] else ''}"
-          if hakem_acik else "")
+          f"{' İLGİSİZ' if kayit.get('hakem_ilgisiz') else ''}" if hakem_acik else "")
     print(f"[{i:2}/{n}] {durum}{hk}  {kayit['soru'][:65]}", flush=True)
 
 
@@ -283,6 +305,7 @@ def main():
             "bulamadim": BULAMADIM in cevap,
             "aramada_bulundu": bool(set(verilen) & set(s["dogru"])),
         }
+        kayit["kanun_disi"] = kanun_disi(kayit)
         kayit["tutar_satiri"], kayit["tutar_eksik"] = tutar_kontrolu(cevap)
         if s.get("beklenen"):
             kayit["beklenen"] = s["beklenen"]
@@ -368,6 +391,16 @@ def ozetle(sonuclar, hakem_acik) -> dict:
         for soru, e in eksik:
             print(f"  [uyarısız tutar] {soru}\n      {e[:160]}")
 
+    # İlgisiz kaynak, dar ve kesin türü: başka kanundan kaynak
+    for k in sonuclar:
+        k.setdefault("kanun_disi", kanun_disi(k))
+    ozet["kanun_disi"] = sum(bool(k["kanun_disi"]) for k in cevapli) / len(cevapli) if cevapli else 0.0
+    print(f"=== Başka kanundan kaynak gösteren cevaplı soru: "
+          f"{sum(bool(k['kanun_disi']) for k in cevapli)}/{len(cevapli)} ===")
+    for k in cevapli:
+        if k["kanun_disi"]:
+            print(f"  {k['kanun_disi']}  {k['soru']}")
+
     # Hata nerede? Arama mı kaçırdı, yoksa LLM mi?
     arama_hatasi = [k for k in cevapli if not k["aramada_bulundu"]]
     uretim_hatasi = [k for k in cevapli if k["aramada_bulundu"] and not k["dogru_kaynak"]]
@@ -385,6 +418,11 @@ def ozetle(sonuclar, hakem_acik) -> dict:
             print(f"\nHakem ({grup}): evet {say['evet']}, kısmen {say['kismen']}, hayır {say['hayir']}")
         ozet["hakem_uydurma"] = oran(sonuclar, "hakem_uydurma")
         print(f"Hakem: uydurma içeren cevap {sum(k['hakem_uydurma'] for k in sonuclar)}/{len(sonuclar)}")
+        ilgisizli = [k for k in sonuclar if k.get("hakem_ilgisiz")]
+        ozet["hakem_ilgisiz"] = len(ilgisizli) / len(sonuclar)
+        print(f"Hakem: ilgisiz kaynak içeren cevap {len(ilgisizli)}/{len(sonuclar)}")
+        for k in ilgisizli:
+            print(f"  {k['hakem_ilgisiz']}  {k['soru']}")
         print("\n--- Hakemin 'evet' demediği cevaplar ---")
         for k in sonuclar:
             if k["hakem_dogru"] != "evet" or k["hakem_uydurma"]:

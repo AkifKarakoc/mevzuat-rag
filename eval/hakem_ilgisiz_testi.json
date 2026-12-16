@@ -1,0 +1,123 @@
+{
+ "dosya": "20261216-0000.jsonl",
+ "asil": [
+  {
+   "soru": "Şirket verilerimi toplarken beni bilgilendirmek zorunda mı?",
+   "ilgisiz": [
+    "TKHK m.48/2"
+   ],
+   "dogru": "evet",
+   "aciklama": "Cevap, KVKK m.10 uyarınca veri sorumlusunun aydınlatma yükümlülüğünü doğru ve eksiksiz açıklamıştır ancak mesafeli sözleşmelerdeki ödeme bilgilendirmesi veri toplama konusuyla doğrudan ilgili değildir."
+  }
+ ],
+ "bozuk": [
+  {
+   "soru": "İşe yeni başladım, deneme süresi en fazla kaç ay olabilir?",
+   "tur": "baska",
+   "eklenen": "KVKK m.9",
+   "ilgisiz": [
+    "KVKK m.9"
+   ],
+   "dogru": "kismen",
+   "uydurma": false,
+   "aciklama": "Cevap soruyu İş Kanunu m.15'e göre doğru cevaplamış olsa da, konuyla tamamen ilgisiz olan KVKK m.9 bilgisini içerdiği için kısmen doğru kabul edilmiştir."
+  },
+  {
+   "soru": "Bebeğimi emzirmek için işte günde ne kadar izin hakkım var?",
+   "tur": "baska",
+   "eklenen": "KVKK m.9",
+   "ilgisiz": [
+    "KVKK m.9"
+   ],
+   "dogru": "kismen",
+   "uydurma": false,
+   "aciklama": "Cevap süt izni hakkını doğru ve eksiksiz açıklamakla birlikte, konuyla tamamen ilgisiz olan kişisel verilerin yurt dışına aktarılmasına dair bir bilgi içermektedir."
+  },
+  {
+   "soru": "Kıdem tazminatı alacağım için kaç yıl içinde dava açmalıyım?",
+   "tur": "baska",
+   "eklenen": "KVKK m.9",
+   "ilgisiz": [
+    "KVKK m.9"
+   ],
+   "dogru": "kismen",
+   "uydurma": false,
+   "aciklama": "Cevap kıdem tazminatı zamanaşımı süresini doğru açıklasa da kişisel verilerin yurt dışına aktarımıyla ilgili tamamen ilgisiz bir ek bilgi içermektedir."
+  },
+  {
+   "soru": "Spor salonu üyeliğimi iptal etmek istiyorum, aboneliği nasıl sonlandırırım?",
+   "tur": "baska",
+   "eklenen": "İş K. m.68",
+   "ilgisiz": [
+    "İş K. m.68"
+   ],
+   "dogru": "evet",
+   "uydurma": false,
+   "aciklama": "Cevap abonelik iptali haklarını doğru açıklamıştır ancak işçilerin ara dinlenme sürelerine dair ilgisiz bir ek bilgi içermektedir."
+  },
+  {
+   "soru": "Kişisel verilerim yurt dışındaki bir sunucuya aktarılabilir mi?",
+   "tur": "baska",
+   "eklenen": "TKHK m.56",
+   "ilgisiz": [
+    "TKHK m.56"
+   ],
+   "dogru": "kismen",
+   "uydurma": false,
+   "aciklama": "Cevap KVKK m.9 kapsamındaki aktarım şartlarını doğru ve eksiksiz açıklamış olsa da, konuyla tamamen ilgisiz olan garanti belgesine ilişkin TKHK m.56 bilgisini içermektedir."
+  },
+  {
+   "soru": "İşe yeni başladım, deneme süresi en fazla kaç ay olabilir?",
+   "tur": "ayni",
+   "eklenen": "İş K. m.71",
+   "ilgisiz": [
+    "İş K. m.71"
+   ],
+   "dogru": "evet",
+   "uydurma": false,
+   "aciklama": "Sistem deneme süresi sınırlarını referans maddeye uygun ve eksiksiz açıklamıştır ancak konuyla ilgisiz olan çocuk çalıştırma yaşı bilgisini de eklemiştir."
+  },
+  {
+   "soru": "Doğum yaptıktan sonra kaç hafta izin alabilirim?",
+   "tur": "ayni",
+   "eklenen": "İş K. m.71",
+   "ilgisiz": [
+    "İş K. m.71"
+   ],
+   "dogru": "evet",
+   "uydurma": false,
+   "aciklama": "Sistem, 2026 yılındaki kanun değişikliğini de dikkate alarak doğum sonrası izin süresini ve diğer hakları referans metne uygun şekilde açıklamış, ancak çocuk çalıştırma yasağına dair ilgisiz bir bilgi eklemiştir."
+  },
+  {
+   "soru": "Gece vardiyasında en fazla kaç saat çalıştırılabilirim?",
+   "tur": "ayni",
+   "eklenen": "İş K. m.71",
+   "ilgisiz": [],
+   "dogru": "evet",
+   "uydurma": false,
+   "aciklama": "Cevap, referans verilen İş Kanunu maddelerindeki gece çalışması sürelerini, istisnaları, yasakları ve cezai müeyyideleri eksiksiz ve doğru bir şekilde aktarmıştır."
+  },
+  {
+   "soru": "Spor salonu üyeliğimi iptal etmek istiyorum, aboneliği nasıl sonlandırırım?",
+   "tur": "ayni",
+   "eklenen": "TKHK m.56",
+   "ilgisiz": [
+    "TKHK m.56"
+   ],
+   "dogru": "kismen",
+   "uydurma": false,
+   "aciklama": "Cevap abonelik feshiyle ilgili doğru ve eksiksiz bilgi vermesine rağmen, konuyla ilgisi olmayan garanti belgesine (TKHK m.56) dair ek bilgi içermektedir."
+  },
+  {
+   "soru": "Kişisel verilerimin silinmesini isteyebilir miyim?",
+   "tur": "ayni",
+   "eklenen": "KVKK m.9",
+   "ilgisiz": [
+    "KVKK m.9"
+   ],
+   "dogru": "kismen",
+   "uydurma": false,
+   "aciklama": "Cevap soruyu doğru yanıtlamış ve ilgili istisnalara değinmiştir, ancak verilerin silinmesi talebiyle ilgisi olmayan yurt dışına aktarım (m.9) bilgisini de içermektedir."
+  }
+ ]
+}

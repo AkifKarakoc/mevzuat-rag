@@ -246,6 +246,8 @@ mrr = sum(1 / sira for ... if sira) / n
   `hakem_onbellek.json`'da, hakeme giden metnin sha256 özetiyle saklanır.
 - `hakem_karsilastir.py` tekli ve 5'li grup hakemini bozulmuş cevaplarla karşılaştırır
   (bkz. öğrenilenler 7).
+- `hakem_ilgisiz_testi.py` hakemin "ilgisiz kaynak" ölçütünü, ilgisiz cümle eklenmiş
+  cevaplarla sınar.
 
 ---
 
@@ -408,6 +410,12 @@ for her_sorgunun_sonuclari in sonuc:
    istekle test edilince hiç 429 gelmedi. Çağrılar artık `paralel.py` ile aynı anda 8'er
    gidiyor (thread havuzu: beklemenin çoğu ağda olduğu için thread'ler yeterli). Paylaşılan
    şeyler kilitle korunuyor: önbellek dosyaları, bge-m3 ve Chroma (`YEREL_KILIT`).
+10. **Her prompt kuralı işe yaramaz; etkisiz olanı geri almak da bir sonuçtur.** "İlgisiz bilgi
+    ekleme" kuralı ölçülen hiçbir şeyi değiştirmedi. Model ilgisiz bilgiyi tanıyıp yine yazdı:
+    kurallar birbiriyle çekişebiliyor ("kısmen cevaplıyorsan cevaplanabilen kısmı yaz").
+    Etkisiz kural bırakılırsa prompt zamanla şişer ve hangi kuralın ne yaptığı bilinmez hale gelir.
+11. **Paralel çağrının etkisi:** hakemli tam ölçüm (88 çağrı) ~9-10 dk'dan 139 sn'ye indi,
+    hiç 429 gelmedi.
 
 ---
 
