@@ -170,7 +170,10 @@ Tüm geçmiş: [eval/gecmis.csv](eval/gecmis.csv)
   ("2026 ... itibaren") ya da sabit uyarı var mı (uyarı hemen sonraki satırda da olabilir).
 - **Hakem LLM** (isteğe bağlı): cevabı doğru maddenin metniyle karşılaştırıp doğru/kısmen/hayır ve
   uydurma var/yok kararı verir. Hakem, cevabı üreten modelin aynısıdır.
-- Dakikada 10 istek sınırına göre çağrılar otomatik yavaşlatılır; 429 hatasında beklenip tekrar denenir.
+- LLM çağrıları **paralel** yapılır (aynı anda 8, `--eszamanli` ile değişir; `paralel.py`).
+  Eskiden "dakikada 10 istek" sınırı varsayılıp her çağrıdan önce 6 sn bekleniyordu; hakemli tam
+  ölçüm ~9 dk sürüyordu. Ölçünce sınırın olmadığı görüldü: 60 eşzamanlı istekte hiç 429 gelmedi.
+  429 gelirse yine beklenip tekrar denenir. Embedding modeli ve Chroma bir kilitle sırayla kullanılır.
 
 | Sürüm | Kaynak gösterdi | Doğru madde kaynak | Cevapsız soruda "bulamadım" | Hakem: doğru | Hakem: uydurma |
 |---|---|---|---|---|---|
@@ -284,6 +287,7 @@ hataların %30'unu kaçırması kabul edilemez. Ayrıntılar:
 - [x] Güncel idari para cezası tablosunu (TKHK m.77 eki) maddeye bağlamak; tutar uyarısı
 - [x] Tutar uyarısını bütün cevaplarda ölçmek ve uygulatmak (prompt v3)
 - [x] Hakem önbelleği; grup hakemi denendi, bozuk cevap testinde elendi
+- [x] Paralel LLM çağrıları (hız sınırı varsayımı ölçülüp kaldırıldı)
 - [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın (ör. "Kıdem tazminatı nasıl hesaplanır?" cevabına KVKK m.27 katılıyor)
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking

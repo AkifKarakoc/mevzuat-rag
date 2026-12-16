@@ -18,6 +18,7 @@ from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 
 from embed import koleksiyon_al, model_yukle
 from llm import LLM_MODEL, llm_olustur  # noqa: F401  (LLM_MODEL ölçüm kayıtlarında kullanılıyor)
+from paralel import YEREL_KILIT
 from search import ara, ara_coklu
 from sorgu import SorguYazici
 
@@ -108,6 +109,11 @@ def zincir_kur(llm_dondur: bool = False, yeniden_yaz: bool = True, kalici_onbell
         return yazici.yaz(soru) if yazici else []
 
     def bul(soru: str, yazimlar: list[str]) -> list[dict]:
+        # Ölçümde zincir paralel çağrılıyor; bge-m3 ve Chroma aynı anda tek thread'le kullanılır
+        with YEREL_KILIT:
+            return _bul(soru, yazimlar)
+
+    def _bul(soru: str, yazimlar: list[str]) -> list[dict]:
         sonuclar = []
         bulunanlar = (ara_coklu(emb_model, kol, [soru, *yazimlar], k=K) if yazimlar
                       else ara(emb_model, kol, soru, k=K))

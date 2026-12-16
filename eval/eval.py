@@ -43,10 +43,15 @@ def main():
     sorular = json.loads(TEST_SETI.read_text(encoding="utf-8"))
     model, kol = model_yukle(), koleksiyon_al()
 
+    # Yeniden yazımlar (LLM çağrısı) önce, paralel olarak; önbellekte olanlar anında gelir
+    if yazici:
+        from paralel import paralel
+        yazim_listesi = paralel(yazici.yaz, [s["soru"] for s in sorular])
+
     cevapli, cevapsiz, yazim_haritasi = [], [], {}
-    for s in sorular:
+    for n, s in enumerate(sorular):
         if yazici:
-            yazimlar = yazici.yaz(s["soru"])
+            yazimlar = yazim_listesi[n]
             sonuclar = list(ara_coklu(model, kol, [s["soru"], *yazimlar], k=MAKS_K))
         else:
             yazimlar = []

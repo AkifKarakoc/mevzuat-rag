@@ -1,8 +1,9 @@
 """Üretilen CEVAPLARIN kalitesini ölçer (eval.py ise yalnızca ARAMAYI ölçer).
 
 Kullanım:
-    python eval/cevap_eval.py                         # kod tabanlı kontroller (~36 LLM çağrısı)
-    python eval/cevap_eval.py --hakem                 # + hakem LLM (~72 çağrı)
+    python eval/cevap_eval.py                         # kod tabanlı kontroller (~44 LLM çağrısı)
+    python eval/cevap_eval.py --hakem                 # + hakem LLM (~88 çağrı)
+    python eval/cevap_eval.py --eszamanli 4           # aynı anda en fazla 4 çağrı (varsayılan 8)
     python eval/cevap_eval.py --hakem --kaydet "açıklama"
     python eval/cevap_eval.py --limit 3               # ilk 3 soruyla hızlı deneme
 
@@ -29,6 +30,7 @@ import hashlib
 import json
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Literal
@@ -37,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pydantic import BaseModel, Field  # noqa: E402
 
 from embed import koleksiyon_al  # noqa: E402
+from paralel import ESZAMANLI, YEREL_KILIT, paralel  # noqa: E402
 from rag import TUTAR_UYARISI, LLM_MODEL, madde_tamami, zincir_kur  # noqa: E402
 
 KLASOR = Path(__file__).parent
@@ -45,7 +48,6 @@ GECMIS = KLASOR / "cevap_gecmis.csv"
 SONUC_DIR = KLASOR / "cevap_sonuclari"
 HAKEM_ONBELLEK = KLASOR / "hakem_onbellek.json"
 
-DAKIKADA_ISTEK = 10  # express mode sınırı (dokümana göre); aşılırsa 429 hatası gelir
 BULAMADIM = "cevabını bulamadım"
 
 
@@ -84,20 +86,11 @@ KANUN_NO = {"İş K.": "4857", "TKHK": "6502", "KVKK": "6698"}
 ON_EK = {"geçici m.": "GEÇİCİ ", "ek m.": "EK ", "m.": ""}
 
 
-class HizSiniri:
-    """Çağrılar arasında en az 60/DAKIKADA_ISTEK saniye bırakır."""
-    def __init__(self, dakikada: int):
-        self.aralik, self.son = 60 / dakikada, 0.0
-
-    def bekle(self):
-        gecen = time.time() - self.son
-        if gecen < self.aralik:
-            time.sleep(self.aralik - gecen)
-        self.son = time.time()
-
-
 def tekrar_dene(fn, deneme=4):
-    """429 (hız sınırı) gelirse bekleyip tekrar dener."""
+    """429 (hız sınırı) gelirse bekleyip tekrar dener. (İlk savunma hattı langchain-google-genai'nin
+    kendi yeniden denemesi; bu, o da tükenirse devreye girer.)
+    Not: Eskiden her çağrıdan önce 6 sn beklenirdi ("dakikada 10 istek" varsayımı). Ölçtük:
+    60 eşzamanlı istekte hiç 429 gelmedi; o bekleme kaldırıldı, çağrılar paralel (paralel.py)."""
     for i in range(deneme):
         try:
             return fn()
@@ -154,26 +147,34 @@ class HakemOnbellegi:
         self.veri = (json.loads(HAKEM_ONBELLEK.read_text(encoding="utf-8"))
                      if HAKEM_ONBELLEK.exists() else {})
         self.isabet = self.cagri = 0
+        self._kilit = threading.Lock()  # çağrılar paralel: sayaçlar ve dosya yazımı korunur
 
     @staticmethod
     def anahtar(*parcalar: str) -> str:
         return hashlib.sha256("\x1f".join([LLM_MODEL, *parcalar]).encode("utf-8")).hexdigest()
 
     def al(self, anahtar):
-        karar = self.veri.get(anahtar)
-        self.isabet += karar is not None
-        return karar
+        with self._kilit:
+            karar = self.veri.get(anahtar)
+            self.isabet += karar is not None
+            return karar
 
     def koy(self, anahtar, karar: dict):
-        self.cagri += 1
-        self.veri[anahtar] = karar
-        HAKEM_ONBELLEK.write_text(json.dumps(self.veri, ensure_ascii=False, indent=0),
-                                  encoding="utf-8")
+        with self._kilit:
+            self.cagri += 1
+            self.veri[anahtar] = karar
+            HAKEM_ONBELLEK.write_text(json.dumps(self.veri, ensure_ascii=False, indent=0),
+                                      encoding="utf-8")
 
 
 def hakem_girdisi(kol, kayit: dict) -> str:
     """Hakem, cevap üreticisinin gördüğü bağlamın AYNISINI (madde + dipnotlar) görmeli;
     yoksa notlardan gelen doğru bilgileri 'uydurma' sayar (ilk sürümde yapılan hata)."""
+    with YEREL_KILIT:  # Chroma okuması; thread'ler arasında sırayla
+        return _hakem_girdisi(kol, kayit)
+
+
+def _hakem_girdisi(kol, kayit: dict) -> str:
     referans = "\n\n".join(madde_metni_notlu(kol, m) for m in kayit["dogru_maddeler"]) \
         or "(Referans madde yok: bu sorunun cevabı veride bulunmuyor.)"
     verilen = "\n\n".join(madde_metni_notlu(kol, m) for m in kayit["verilen_maddeler"])
@@ -182,12 +183,11 @@ def hakem_girdisi(kol, kayit: dict) -> str:
             f"SİSTEME VERİLEN KAYNAKLAR (uydurma kontrolü için):\n{verilen}")
 
 
-def hakeme_sor(hakem, kol, sinir, kayit: dict, onbellek: HakemOnbellegi):
+def hakeme_sor(hakem, kol, kayit: dict, onbellek: HakemOnbellegi):
     girdi = hakem_girdisi(kol, kayit)
     anahtar = onbellek.anahtar(HAKEM_TALIMATI, girdi)
     karar = onbellek.al(anahtar)
     if karar is None:
-        sinir.bekle()
         k = tekrar_dene(lambda: hakem.invoke([("system", HAKEM_TALIMATI), ("human", girdi)]))
         karar = {"dogru": k.dogru, "uydurma": k.uydurma, "aciklama": k.aciklama}
         onbellek.koy(anahtar, karar)
@@ -196,9 +196,10 @@ def hakeme_sor(hakem, kol, sinir, kayit: dict, onbellek: HakemOnbellegi):
 
 
 # --- Grup hakemi (deneme): birden çok cevabı tek çağrıda değerlendirmek -----------------
-# Neden? Dakikada 10 istek sınırı yüzünden 44 hakem çağrısı en az ~4.5 dk sürüyor. Token sayısı
+# Neden? (Denendiği sırada) çağrılar sıralı ve 6 sn aralıklıydı; 44 hakem çağrısı ~4.5 dk. Token sayısı
 # (yani ücret) neredeyse aynı kalır; kazanılan şey çağrı sayısı ve bekleme. Risk: uzun bağlamda
-# hakemin dikkati dağılabilir, cevaplar birbirine karışabilir. eval/hakem_karsilastir.py ile ölçülür.
+# hakemin dikkati dağılabilir, cevaplar birbirine karışabilir. eval/hakem_karsilastir.py ile ölçüldü:
+# bozuk 10 cevabın 3'ünü kaçırdı (tekli hakem: 0). Kullanılmıyor; deney için duruyor.
 class NumaraliKarar(HakemKarari):
     no: int = Field(description="Değerlendirmenin numarası (etiketteki no)")
 
@@ -215,7 +216,7 @@ göre değerlendir; başka bir değerlendirmedeki maddeleri veya cevapları hesa
 Her değerlendirme için, numarasıyla birlikte tam olarak bir karar döndür."""
 
 
-def hakeme_sor_grup(grup_hakem, kol, sinir, kayitlar: list[dict], onbellek: HakemOnbellegi):
+def hakeme_sor_grup(grup_hakem, kol, kayitlar: list[dict], onbellek: HakemOnbellegi):
     """kayitlar'ı tek çağrıda değerlendirir. Numaralar eksik/fazla dönerse bir kez daha dener;
     yine olmazsa hata verir (sessizce yanlış eşleştirme yapmamak için)."""
     talimat = HAKEM_TALIMATI + GRUP_EKI
@@ -226,7 +227,6 @@ def hakeme_sor_grup(grup_hakem, kol, sinir, kayitlar: list[dict], onbellek: Hake
     if kararlar is None:
         beklenen = set(range(1, len(kayitlar) + 1))
         for deneme in range(2):
-            sinir.bekle()
             sonuc = tekrar_dene(lambda: grup_hakem.invoke([("system", talimat), ("human", girdi)]))
             kararlar = {str(k.no): {"dogru": k.dogru, "uydurma": k.uydurma, "aciklama": k.aciklama}
                         for k in sonuc.kararlar}
@@ -258,51 +258,54 @@ def main():
     hakem_acik = "--hakem" in args or "--hakem-dosya" in args
     aciklama = args[args.index("--kaydet") + 1] if "--kaydet" in args else None
     limit = int(args[args.index("--limit") + 1]) if "--limit" in args else None
+    eszamanli = int(args[args.index("--eszamanli") + 1]) if "--eszamanli" in args else ESZAMANLI
     # --hakem-dosya X.jsonl: cevapları yeniden üretmeden, kayıtlı cevapları hakemden geçir
     dosya = args[args.index("--hakem-dosya") + 1] if "--hakem-dosya" in args else None
 
     zincir, llm = zincir_kur(llm_dondur=True, kalici_onbellek=True)
     kol = koleksiyon_al()
     hakem = llm.with_structured_output(HakemKarari) if hakem_acik else None
-    sinir = HizSiniri(DAKIKADA_ISTEK)
     onbellek = HakemOnbellegi()
+    baslangic = time.time()
+
+    def isle(s: dict) -> dict:
+        """Bir soru: cevap üret, kod kontrolleri, (istenirse) hakem. Thread içinde çalışır."""
+        r = tekrar_dene(lambda: zincir.invoke({"soru": s["soru"]}))
+        cevap = r["cevap"]
+        verilen = [k["kimlik"] for k in r["kaynaklar"]]
+        gosterilen = kaynaklari_cikar(cevap)
+        kayit = {
+            "soru": s["soru"], "dogru_maddeler": s["dogru"], "cevap": cevap,
+            "verilen_maddeler": verilen, "gosterilen_kaynaklar": sorted(gosterilen),
+            "cevapli": bool(s["dogru"]),
+            "kaynak_var": bool(gosterilen),
+            "dogru_kaynak": bool(gosterilen & set(s["dogru"])),
+            "bulamadim": BULAMADIM in cevap,
+            "aramada_bulundu": bool(set(verilen) & set(s["dogru"])),
+        }
+        kayit["tutar_satiri"], kayit["tutar_eksik"] = tutar_kontrolu(cevap)
+        if s.get("beklenen"):
+            kayit["beklenen"] = s["beklenen"]
+            kayit["beklenen_var"] = beklenen_var(cevap, s["beklenen"])
+        if hakem:
+            hakeme_sor(hakem, kol, kayit, onbellek)
+        return kayit
 
     if dosya:
         sonuclar = [json.loads(l) for l in Path(dosya).read_text(encoding="utf-8").splitlines()][:limit]
-        print(f"{len(sonuclar)} kayıtlı cevap hakemden geçiriliyor (~{len(sonuclar)} çağrı)\n")
-        for i, kayit in enumerate(sonuclar, 1):
-            hakeme_sor(hakem, kol, sinir, kayit, onbellek)
-            satir_yazdir(i, len(sonuclar), kayit, True)
+        print(f"{len(sonuclar)} kayıtlı cevap hakemden geçiriliyor "
+              f"(~{len(sonuclar)} çağrı, aynı anda {eszamanli})\n")
+        paralel(lambda k: hakeme_sor(hakem, kol, k, onbellek), sonuclar, eszamanli,
+                ilerleme=lambda n, i, _: satir_yazdir(n, len(sonuclar), sonuclar[i], True))
     else:
         sorular = json.loads(TEST_SETI.read_text(encoding="utf-8"))[:limit]
         cagri = len(sorular) * (2 if hakem_acik else 1)
-        print(f"{len(sorular)} soru, ~{cagri} LLM çağrısı, "
-              f"en az ~{cagri * 60 / DAKIKADA_ISTEK / 60:.1f} dk\n")
-        sonuclar = []
-        for i, s in enumerate(sorular, 1):
-            sinir.bekle()
-            r = tekrar_dene(lambda: zincir.invoke({"soru": s["soru"]}))
-            cevap = r["cevap"]
-            verilen = [k["kimlik"] for k in r["kaynaklar"]]
-            gosterilen = kaynaklari_cikar(cevap)
-            kayit = {
-                "soru": s["soru"], "dogru_maddeler": s["dogru"], "cevap": cevap,
-                "verilen_maddeler": verilen, "gosterilen_kaynaklar": sorted(gosterilen),
-                "cevapli": bool(s["dogru"]),
-                "kaynak_var": bool(gosterilen),
-                "dogru_kaynak": bool(gosterilen & set(s["dogru"])),
-                "bulamadim": BULAMADIM in cevap,
-                "aramada_bulundu": bool(set(verilen) & set(s["dogru"])),
-            }
-            kayit["tutar_satiri"], kayit["tutar_eksik"] = tutar_kontrolu(cevap)
-            if s.get("beklenen"):
-                kayit["beklenen"] = s["beklenen"]
-                kayit["beklenen_var"] = beklenen_var(cevap, s["beklenen"])
-            if hakem:
-                hakeme_sor(hakem, kol, sinir, kayit, onbellek)
-            sonuclar.append(kayit)
-            satir_yazdir(i, len(sorular), kayit, hakem_acik)
+        print(f"{len(sorular)} soru, ~{cagri} LLM çağrısı, aynı anda {eszamanli}\n")
+        # Satırlar bitiş sırasıyla yazılır; sonuç dosyası test seti sırasıyla kaydedilir
+        sonuclar = paralel(isle, sorular, eszamanli,
+                           ilerleme=lambda n, i, k: satir_yazdir(n, len(sorular), k, hakem_acik))
 
+    print(f"\nSüre: {time.time() - baslangic:.0f} sn")
     if hakem_acik:
         print(f"\nHakem: {onbellek.cagri} LLM çağrısı, {onbellek.isabet} karar önbellekten")
     ozet = ozetle(sonuclar, hakem_acik)

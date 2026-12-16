@@ -403,6 +403,12 @@ for her_sorgunun_sonuclari in sonuc:
    yalnızca 7-8'i birebir aynı çıktı (arama sonuçları 44'ünde aynı). Bu yüzden tek bir çalıştırmadaki
    küçük farklar (1-2 soru) iyileşme sayılmamalı.
 
+9. **Dokümandan okunan sınırlar da ölçülmeli.** "Dakikada 10 istek" sınırına göre her
+   çağrıdan önce 6 sn bekleniyordu; tam ölçüm ~9 dk sürüyordu. 20 + 40 eşzamanlı küçük
+   istekle test edilince hiç 429 gelmedi. Çağrılar artık `paralel.py` ile aynı anda 8'er
+   gidiyor (thread havuzu: beklemenin çoğu ağda olduğu için thread'ler yeterli). Paylaşılan
+   şeyler kilitle korunuyor: önbellek dosyaları, bge-m3 ve Chroma (`YEREL_KILIT`).
+
 ---
 
 ## 8. Proje düzeni

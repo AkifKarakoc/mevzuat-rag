@@ -25,10 +25,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cevap_eval import (DAKIKADA_ISTEK, GrupKarari, HakemKarari, HakemOnbellegi,  # noqa: E402
-                        HizSiniri, hakeme_sor, hakeme_sor_grup)
+from cevap_eval import (GrupKarari, HakemKarari, HakemOnbellegi,  # noqa: E402
+                        hakeme_sor, hakeme_sor_grup)
 from embed import koleksiyon_al  # noqa: E402
 from llm import llm_olustur  # noqa: E402
+from paralel import paralel  # noqa: E402
 
 KLASOR = Path(__file__).parent
 VARSAYILAN = KLASOR / "cevap_sonuclari" / "20261216-0000.jsonl"
@@ -75,14 +76,13 @@ def main():
     llm = llm_olustur()
     tekli_hakem = llm.with_structured_output(HakemKarari)
     grup_hakem = llm.with_structured_output(GrupKarari)
-    sinir, onbellek = HizSiniri(DAKIKADA_ISTEK), HakemOnbellegi()
+    onbellek = HakemOnbellegi()
 
     print("Tekli hakem: bozuk cevaplar")
     tekli_bozuk = copy.deepcopy(bozuklar)
+    paralel(lambda k: hakeme_sor(tekli_hakem, kol, k, onbellek), tekli_bozuk)
     for k in tekli_bozuk:
-        hakeme_sor(tekli_hakem, kol, sinir, k, onbellek)
-        print(f"  {'YAKALADI' if yakaladi(k) else 'kaçırdı '}  [{k['bozulma']}] {k['soru'][:55]}",
-              flush=True)
+        print(f"  {'YAKALADI' if yakaladi(k) else 'kaçırdı '}  [{k['bozulma']}] {k['soru'][:55]}")
 
     # Grup hakemi: asıl + bozuk karışık (sabit tohum: tekrarlanabilir); bozuklar gruplara dağılır
     hepsi = copy.deepcopy(asil) + copy.deepcopy(bozuklar)
@@ -91,9 +91,8 @@ def main():
     random.Random(42).shuffle(hepsi)
     gruplar = [hepsi[i:i + grup] for i in range(0, len(hepsi), grup)]
     print(f"\nGrup hakemi: {len(gruplar)} çağrı")
-    for i, g in enumerate(gruplar, 1):
-        hakeme_sor_grup(grup_hakem, kol, sinir, g, onbellek)
-        print(f"  grup {i}/{len(gruplar)} tamam", flush=True)
+    paralel(lambda g: hakeme_sor_grup(grup_hakem, kol, g, onbellek), gruplar,
+            ilerleme=lambda n, i, _: print(f"  grup {n}/{len(gruplar)} tamam", flush=True))
     hepsi.sort(key=lambda k: k["sira"])
     grup_asil, grup_bozuk = hepsi[:len(asil)], hepsi[len(asil):]
 

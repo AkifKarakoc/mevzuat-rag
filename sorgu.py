@@ -13,7 +13,7 @@ Yeniden yazımlar önbelleğe (eval/sorgu_onbellek.json) kaydedilir: aynı soru 
 çağrılmaz; ölçümler ucuz ve tekrarlanabilir olur.
 """
 import json
-import time
+import threading
 from pathlib import Path
 
 from langchain_core.prompts import ChatPromptTemplate
@@ -23,7 +23,6 @@ from llm import LLM_MODEL, llm_olustur
 
 SURUM = "v1"  # talimat değişince artır: önbellek anahtarı değişir, eski yazımlar kullanılmaz
 ONBELLEK = Path(__file__).parent / "eval" / "sorgu_onbellek.json"
-MIN_ARALIK = 6.5  # sn; dakikada ~10 istek sınırı
 
 TALIMAT = """Bir kullanıcı Türk mevzuatı (İş Kanunu, Tüketicinin Korunması Hakkında Kanun, Kişisel
 Verilerin Korunması Kanunu) hakkında günlük dille bir soru soruyor. Görevin, bu soruyla ilgili
@@ -48,17 +47,18 @@ class SorguYazici:
         self.kalici = kalici_onbellek
         self.onbellek = (json.loads(ONBELLEK.read_text(encoding="utf-8"))
                          if kalici_onbellek and ONBELLEK.exists() else {})
-        self._son_cagri = 0.0
+        self._kilit = threading.Lock()  # ölçümde paralel çağrılır: sözlük ve dosya korunur
 
     def yaz(self, soru: str) -> list[str]:
         anahtar = f"{LLM_MODEL}|{SURUM}|{soru}"
-        if anahtar not in self.onbellek:
-            bekle = MIN_ARALIK - (time.time() - self._son_cagri)
-            if bekle > 0:
-                time.sleep(bekle)
-            self._son_cagri = time.time()
-            self.onbellek[anahtar] = self.zincir.invoke({"soru": soru}).sorgular[:3]
+        with self._kilit:
+            if anahtar in self.onbellek:
+                return self.onbellek[anahtar]
+        # LLM çağrısı kilit dışında: diğer thread'ler beklemeden kendi çağrılarını yapabilir
+        yazimlar = self.zincir.invoke({"soru": soru}).sorgular[:3]
+        with self._kilit:
+            self.onbellek[anahtar] = yazimlar
             if self.kalici:
                 ONBELLEK.write_text(json.dumps(self.onbellek, ensure_ascii=False, indent=1),
                                     encoding="utf-8")
-        return self.onbellek[anahtar]
+        return yazimlar
