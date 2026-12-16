@@ -230,7 +230,7 @@ def ara(model, kol, soru, k=5, tekillestir=True):
 
 ## 5. `eval/`: ölçüm
 
-`test_seti.json`: günlük dille yazılmış 36 soru ve her birinin doğru maddesi (kanun
+`test_seti.json`: günlük dille yazılmış 41 soru ve her birinin doğru maddesi (kanun
 metninden doğrulandı), ayrıca cevabı veride olmayan 3 soru.
 
 ```python
@@ -242,6 +242,10 @@ mrr = sum(1 / sira for ... if sira) / n
 - **recall@k:** doğru madde ilk k sonuçta olan soruların oranı.
 - **MRR:** sıralamayı da ölçer (1. sıra = 1, 2. sıra = 0,5, 3. sıra = 0,33…).
 - `--kaydet` her ölçümü `gecmis.csv` dosyasına ekler; her değişikliğin etkisi sayıyla izlenir.
+- `cevap_eval.py` cevapları ölçer (kod kontrolleri + hakem LLM). Hakem kararları
+  `hakem_onbellek.json`'da, hakeme giden metnin sha256 özetiyle saklanır.
+- `hakem_karsilastir.py` tekli ve 5'li grup hakemini bozulmuş cevaplarla karşılaştırır
+  (bkz. öğrenilenler 7).
 
 ---
 
@@ -390,6 +394,14 @@ for her_sorgunun_sonuclari in sonuc:
 6. **Hakem LLM'e de üreticinin gördüğü bağlamın aynısı verilmeli.** Hakeme dipnotları
    vermeyi unutunca dipnotlardan gelen doğru bilgiler "uydurma" sayıldı (7/39). Ölçüm
    aracındaki hata, sistemde hata varmış gibi görünür.
+7. **Bir ölçüm aracını sınamak için hata içeren örnek gerekir.** Grup hakemi, tekli hakemle
+   44/44 uyumlu çıktı; ama bütün cevaplar "evet"ti, yani uyum hiçbir şey kanıtlamıyordu.
+   Kasıtlı olarak bozulmuş 10 cevapla sınanınca grup hakemi 3'ünü kaçırdı (tekli: 0). Bu
+   yönteme "pertürbasyon testi" denir: doğru olduğunu bildiğin cevabı bilerek bozarsın ve
+   ölçüm aracının bunu fark edip etmediğine bakarsın.
+8. **`temperature=0` aynı cevabı garanti etmez.** Aynı prompt'la iki çalıştırmada 44 cevabın
+   yalnızca 7-8'i birebir aynı çıktı (arama sonuçları 44'ünde aynı). Bu yüzden tek bir çalıştırmadaki
+   küçük farklar (1-2 soru) iyileşme sayılmamalı.
 
 ---
 

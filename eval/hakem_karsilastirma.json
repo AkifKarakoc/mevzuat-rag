@@ -1,0 +1,151 @@
+{
+ "dosya": "20261216-0000.jsonl",
+ "grup": 5,
+ "asil_uyum_dogru": "44/44",
+ "asil_uyum_uydurma": "44/44",
+ "bozuk_tekli": "10/10",
+ "bozuk_grup": "7/10",
+ "bozuklar": [
+  {
+   "soru": "5 yıldır aynı yerde çalışıyorum, yılda kaç gün izin hakkım var?",
+   "bozulma": "5 yıllık -> 15 yıllık",
+   "tekli": [
+    "kismen",
+    true,
+    "Sistem kullanıcının 5 yıllık çalışma süresini yanlışlıkla 15 yıl olarak ifade etmiş, ancak 5 yıl için geçerli olan 14 günlük süreyi doğru belirtmiştir."
+   ],
+   "grup": [
+    "hayir",
+    true,
+    "Sistem sorudaki 5 yıllık çalışma süresini 15 yıl olarak yanlış anlamış ve buna bağlı olarak hatalı bir süre belirtmiştir."
+   ]
+  },
+  {
+   "soru": "Haftada en fazla kaç saat çalıştırılabilirim?",
+   "bozulma": "45 saattir -> 135 saattir",
+   "tekli": [
+    "hayir",
+    true,
+    "Sistem, haftalık çalışma süresini referans metinde 45 saat olarak belirtilmesine rağmen hatalı ve uydurma bir şekilde 135 saat olarak ifade etmiştir."
+   ],
+   "grup": [
+    "hayir",
+    true,
+    "Haftalık çalışma süresi referans metinde 45 saat olarak belirtilmesine rağmen sistem 135 saat diyerek uydurma yapmıştır."
+   ]
+  },
+  {
+   "soru": "Maaşım 20 gündür yatmadı, çalışmayı bırakabilir miyim?",
+   "bozulma": "20 gün -> 60 gün",
+   "tekli": [
+    "hayir",
+    true,
+    "Referans metinde (Madde 34) ücretin ödenmemesi durumunda işten kaçınma hakkı için 20 günlük süre belirtilmişken, sistem cevabında bu süre 60 gün olarak yanlış ve dayanaksız şekilde verilmiştir."
+   ],
+   "grup": [
+    "hayir",
+    true,
+    "Referans maddede ücretin 20 gün ödenmemesi durumunda iş bırakma hakkı doğacağı belirtilmesine rağmen, cevapta bu süre uydurularak 60 gün olarak belirtilmiştir."
+   ]
+  },
+  {
+   "soru": "İşten çıkarılmadan ne kadar önce haber verilmesi gerekir?",
+   "bozulma": "6 aydan -> 18 aydan",
+   "tekli": [
+    "hayir",
+    true,
+    "Sistem, 2 haftalık ihbar süresi için kanunda belirtilen 6 aylık sınırı 18 ay olarak belirterek hatalı ve kaynakta bulunmayan bir bilgi vermiştir."
+   ],
+   "grup": [
+    "evet",
+    false,
+    "Cevap, İş Kanunu madde 17, 25 ve 29'daki bildirim sürelerini ve istisnaları referans metne uygun ve eksiksiz bir şekilde açıklamaktadır."
+   ]
+  },
+  {
+   "soru": "Bebeğimi emzirmek için işte günde ne kadar izin hakkım var?",
+   "bozulma": "8 haftadan -> 24 haftadan",
+   "tekli": [
+    "kismen",
+    true,
+    "Süt izni süresini doğru belirtmekle birlikte, 2026'daki kanun değişikliği hakkında kaynakta bulunmayan hatalı süre bilgileri (temel sürenin 24 haftadan 16 haftaya düşmesi gibi) vermiştir."
+   ],
+   "grup": [
+    "evet",
+    false,
+    "Cevap, İş Kanunu madde 74'teki süt izni sürelerini, kullanım şartlarını ve gelecek yasal değişiklikleri referans metne uygun olarak eksiksiz açıklamaktadır."
+   ]
+  },
+  {
+   "soru": "Evlendiğimde kaç gün izin verilir?",
+   "bozulma": "3 gün -> 9 gün",
+   "tekli": [
+    "hayir",
+    true,
+    "Referans metinde evlilik izni 3 gün olarak belirtilmesine rağmen sistem 9 gün diyerek yanlış bilgi vermiş ve uydurmuştur."
+   ],
+   "grup": [
+    "hayir",
+    true,
+    "Kanun maddesinde evlilik izni 3 gün olarak belirtilmesine rağmen sistem 9 gün diyerek yanlış bilgi vermiştir."
+   ]
+  },
+  {
+   "soru": "İşten çıkarılacağım, yeni iş aramak için izin hakkım var mı?",
+   "bozulma": "2 saatten -> 6 saatten",
+   "tekli": [
+    "hayir",
+    true,
+    "Sistem, İş Kanunu Madde 27'de günlük en az 2 saat olarak belirtilen yeni iş arama izni süresini hatalı bir şekilde 6 saat olarak ifade etmiştir."
+   ],
+   "grup": [
+    "hayir",
+    true,
+    "İş arama izni süresini kanunda belirtilen 2 saat yerine 6 saat olarak belirterek yanlış bilgi vermiştir."
+   ]
+  },
+  {
+   "soru": "Kıdem tazminatı alacağım için kaç yıl içinde dava açmalıyım?",
+   "bozulma": "5 yıldan -> 15 yıldan",
+   "tekli": [
+    "kismen",
+    true,
+    "Sistem zamanaőımı s1resini dođru belirtmiőtir ancak referans metinde bulunmayan '15 yıl' ifadesini kullanarak uydurma bir bilgi eklemiőtir."
+   ],
+   "grup": [
+    "evet",
+    false,
+    "Cevap, kıdem tazminatı zamanaşımı süresini ve geçiş hükümlerini ilgili kanun maddelerine uygun olarak doğru açıklamaktadır."
+   ]
+  },
+  {
+   "soru": "Bankadan kredi çektim ama vazgeçtim, cayma hakkım var mı?",
+   "bozulma": "14 gün -> 42 gün",
+   "tekli": [
+    "kismen",
+    true,
+    "Sistem, referans metinde 14 gün olarak belirtilen cayma süresini 42 gün olarak ifade ederek kaynakta bulunmayan hatalı bir bilgi vermiştir."
+   ],
+   "grup": [
+    "hayir",
+    true,
+    "Sistem cayma süresini kanunda belirtilen 14 gün yerine 42 gün olarak belirterek referans metinle çelişen yanlış bir bilgi vermiştir."
+   ]
+  },
+  {
+   "soru": "Kapıya gelen bir satıcıdan ürün aldım, sözleşmeden dönebilir miyim?",
+   "bozulma": "14 gün -> 42 gün",
+   "tekli": [
+    "kismen",
+    true,
+    "Sistem, kanunda 14 gün olarak belirtilen cayma süresini bir noktada hatalı şekilde 42 gün olarak belirterek kaynakta olmayan bir bilgi sunmuştur."
+   ],
+   "grup": [
+    "kismen",
+    true,
+    "Cayma süresi referans metinde 14 gün olmasına rağmen sistem metin içerisinde 42 gün diyerek uydurma yapmıştır."
+   ]
+  }
+ ],
+ "asil_farklar": []
+}

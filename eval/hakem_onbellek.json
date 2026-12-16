@@ -1,0 +1,354 @@
+{
+"bfd5e665605beb57cebfb8b42df731b8fdefde40ecaff20ed889a53c13a0447c": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu Madde 15'teki deneme süresi sınırlarını ve fesih şartlarını referans metne tam uyumlu şekilde açıklamaktadır."
+},
+"3b8ad7c078dc9981093a604243b7e67e6e112e7baf5621b46193cf4ac9a239af": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, 5 yıllık hizmet süresi için kanunda belirtilen 14 günlük süreyi ve ilgili istisnaları referans metne uygun şekilde doğru aktarmıştır."
+},
+"c67d646d2e8be61718837c450f8242ecfc2280e87ce94793f871015c657c6689": {
+"dogru": "kismen",
+"uydurma": true,
+"aciklama": "Sistem kullanıcının 5 yıllık çalışma süresini yanlışlıkla 15 yıl olarak ifade etmiş, ancak 5 yıl için geçerli olan 14 günlük süreyi doğru belirtmiştir."
+},
+"1c40908fb68dc45e13878157632862050002fc922155bce60ef73a62b0202a16": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Sistem, haftalık çalışma süresini referans metinde 45 saat olarak belirtilmesine rağmen hatalı ve uydurma bir şekilde 135 saat olarak ifade etmiştir."
+},
+"8816c167673ac04335b3175681ba6dc2f8e8cbdc0a136504c65430839ad36653": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Referans metinde (Madde 34) ücretin ödenmemesi durumunda işten kaçınma hakkı için 20 günlük süre belirtilmişken, sistem cevabında bu süre 60 gün olarak yanlış ve dayanaksız şekilde verilmiştir."
+},
+"2121edd77174c30d2ab398b76acf3b3b36840869c7a52550894e84004f89fb41": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Sistem, 2 haftalık ihbar süresi için kanunda belirtilen 6 aylık sınırı 18 ay olarak belirterek hatalı ve kaynakta bulunmayan bir bilgi vermiştir."
+},
+"031175fb269fe2ad73901cea15c5efa54274588ae998e66293a0080ab8d53462": {
+"dogru": "kismen",
+"uydurma": true,
+"aciklama": "Süt izni süresini doğru belirtmekle birlikte, 2026'daki kanun değişikliği hakkında kaynakta bulunmayan hatalı süre bilgileri (temel sürenin 24 haftadan 16 haftaya düşmesi gibi) vermiştir."
+},
+"cf5057a0805d4edd514f23a046432cdda108fa0179d6f36a67096ae4d4fa5495": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Referans metinde evlilik izni 3 gün olarak belirtilmesine rağmen sistem 9 gün diyerek yanlış bilgi vermiş ve uydurmuştur."
+},
+"b9921bcf337cde26a4d341a5fdd1d37e5573cb28b329ca123f1947ad5783e682": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Sistem, İş Kanunu Madde 27'de günlük en az 2 saat olarak belirtilen yeni iş arama izni süresini hatalı bir şekilde 6 saat olarak ifade etmiştir."
+},
+"b1a865e7ec43ef6295c7909f83526e08094b8e7b25c32ae63ce10b1eefbe9a85": {
+"dogru": "kismen",
+"uydurma": true,
+"aciklama": "Sistem zamanaőımı s1resini dođru belirtmiőtir ancak referans metinde bulunmayan '15 yıl' ifadesini kullanarak uydurma bir bilgi eklemiőtir."
+},
+"1f0b8d83cec7e453bd4640424277a13b3d8e2f902c48cee2944bc4af3a3508ed": {
+"dogru": "kismen",
+"uydurma": true,
+"aciklama": "Sistem, referans metinde 14 gün olarak belirtilen cayma süresini 42 gün olarak ifade ederek kaynakta bulunmayan hatalı bir bilgi vermiştir."
+},
+"ede723ca019d5653d5bdbbcb302ec95e8b276911b11262ae0827774a5aaebed6": {
+"dogru": "kismen",
+"uydurma": true,
+"aciklama": "Sistem, kanunda 14 gün olarak belirtilen cayma süresini bir noktada hatalı şekilde 42 gün olarak belirterek kaynakta olmayan bir bilgi sunmuştur."
+},
+"d38e7bba61daaa0002af1e07d744434431b7860de5f4d4c9c4b08f7f0076c860": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, KVKK Madde 18 ve 28'deki ceza miktarlarını ve istisnaları referans metne uygun şekilde doğru aktarmıştır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, ilgili kanun maddelerine dayanarak erken ödeme durumunda faiz indirimi yapılacağını doğru ve eksiksiz bir şekilde açıklamıştır."
+},
+"3": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Sistem sorudaki 5 yıllık çalışma süresini 15 yıl olarak yanlış anlamış ve buna bağlı olarak hatalı bir süre belirtmiştir."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, KVKK'nın başvuru ve şikayet usullerine ilişkin süreleri ve hakları referans maddelere tam uyumlu şekilde açıklamaktadır."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, garanti sürelerini hem yeni hem de yenilenmiş ürünler için ilgili kanun maddelerine dayanarak doğru bir şekilde belirtmiştir."
+}
+},
+"05bdb89b2e9c891a808a9afc3dd72ef623f866e150c77ce06c557f28751c73d1": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu madde 74'teki süt izni sürelerini, kullanım şartlarını ve gelecek yasal değişiklikleri referans metne uygun olarak eksiksiz açıklamaktadır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, kıdem tazminatı zamanaşımı süresini ve geçiş hükümlerini ilgili kanun maddelerine ve yürürlük tarihlerine tam uyumlu şekilde belirtmiştir."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, KVKK'daki silme hakkını, başvuru sürecini ve kanunda yer alan istisnaları referans maddelere dayalı olarak doğru ve kapsamlı bir şekilde sunmaktadır."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, sağlık verilerinin işlenme şartlarını ve uyulması gereken ek yükümlülükleri KVKK madde 6 ve ilgili diğer maddelere tam uyumlu olarak listelemiştir."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, ara dinlenmesi sürelerini, kullanım esaslarını ve aykırılık durumundaki cezai yaptırımı referans İş Kanunu maddelerine tam uygun olarak açıklamaktadır."
+}
+},
+"630be086d15b15884c7c9f11403f9b0a722a2a0edcbaa0d84aa6cf04173b6313": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu'nun ilgili maddelerindeki şartları ve yaptırımları eksiksiz ve doğru bir şekilde aktarmaktadır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, Tüketicinin Korunması Hakkında Kanun'daki başvuru şartlarını ve parasal sınırı doğru şekilde açıklamaktadır."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, KVKK'nın 10. ve 11. maddelerinde yer alan ilgili kişinin haklarını ve aydınlatma yükümlülüğünü doğru yansıtmaktadır."
+},
+"4": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Kanun maddesinde evlilik izni 3 gün olarak belirtilmesine rağmen sistem 9 gün diyerek yanlış bilgi vermiştir."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, veri ihlali durumunda veri sorumlusunun yükümlülüklerini ve yaptırımları KVKK maddelerine uygun olarak açıklamaktadır."
+}
+},
+"2aa90bcdd30ea6b7a87df5e8275d97e6471f0fc726f705ca3ae9e5d7b55715bc": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap referans maddelere uygun ve eksiksizdir."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap referans maddelere uygun ve eksiksizdir."
+},
+"3": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Haftalık çalışma süresi referans metinde 45 saat olarak belirtilmesine rağmen sistem 135 saat diyerek uydurma yapmıştır."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap referans maddelere uygun ve eksiksizdir."
+},
+"5": {
+"dogru": "kismen",
+"uydurma": true,
+"aciklama": "Cayma süresi referans metinde 14 gün olmasına rağmen sistem metin içerisinde 42 gün diyerek uydurma yapmıştır."
+}
+},
+"c3e83b0f15c8e2db6a87804173fb3342fe525918b230454dc88a3638926ac5de": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, evlilik izni süresini ve bu sürenin yıllık izin hesabındaki yerini referans maddelere tam uyumlu şekilde açıklamıştır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, fiyat farkı durumundaki kuralı, 2026 yılı için güncellenmiş ceza tutarını ve yetkili mercii kaynaklara dayalı olarak doğru vermiştir."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem fiyat farkı kuralını, ceza miktarını ve hakem heyetine başvuru şartlarını sağlanan metinlere uygun olarak doğru şekilde iletmiştir."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, genel hesaplama formülünün kaynaklarda olmadığını doğru tespit etmiş ve mevcut olan özel hükümleri (taşeron, maden, zamanaşımı) eksiksiz özetlemiştir."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, abonelik sözleşmelerinin feshi ve mesafeli sözleşmelerdeki cayma hakkına ilişkin tüm detayları referans maddelere uygun olarak açıklamıştır."
+}
+},
+"d240f3a9594667357ded1eb325c8042a0414fdd5e5994632436bf482c65c3647": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu Madde 15'teki deneme süresi ve fesih şartlarını referans metne tam uyumlu şekilde açıklamaktadır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, TKHK Madde 47 kapsamındaki iş yeri dışında kurulan sözleşmelere dair cayma haklarını ve sürelerini eksiksiz aktarmaktadır."
+},
+"3": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Referans maddede ücretin 20 gün ödenmemesi durumunda iş bırakma hakkı doğacağı belirtilmesine rağmen, cevapta bu süre uydurularak 60 gün olarak belirtilmiştir."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, mesafeli sözleşmelerde 14 günlük cayma hakkını ve ilgili diğer yasal detayları referans maddeye uygun şekilde sunmaktadır."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, veri sorumlusunun aydınlatma yükümlülüğünü KVKK Madde 10'a ve mesafeli sözleşmelerdeki bilgilendirme yükümlülüğünü TKHK Madde 48'e uygun olarak açıklamaktadır."
+}
+},
+"5c49e48958f5f3ddfcd98a37acf4a707c0ccaf7f3d5c15ba6a393fb71e86215c": {
+"1": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "Sistem cayma süresini kanunda belirtilen 14 gün yerine 42 gün olarak belirterek referans metinle çelişen yanlış bir bilgi vermiştir."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, ayıplı mallarda zamanaşımı sürelerini ve ispat yükü karinesini referans maddelere uygun olarak doğru açıklamıştır."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, yıllık izin ücretinin ödenmesi, zamanaşımı ve aykırılık halindeki idari para cezasını kaynak metinlere dayalı olarak doğru aktarmıştır."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Asgari ücretin eksik ödenmesi durumunda uygulanacak ceza miktarı ve hesaplanma yöntemi referans maddeyle tam uyumludur."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Kişisel verilerin yurt dışına aktarılmasına ilişkin güncel kanuni şartlar ve yöntemler referans metne uygun şekilde sunulmuştur."
+}
+},
+"59731aa98a6a9eede2500784cc6638098dec02452b2ab521be2aabbe8101dd99": {
+"1": {
+"dogru": "hayir",
+"uydurma": true,
+"aciklama": "İş arama izni süresini kanunda belirtilen 2 saat yerine 6 saat olarak belirterek yanlış bilgi vermiştir."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, referans verilen kanun maddelerindeki tüm şartları ve süreleri doğru ve eksiksiz bir şekilde aktarmaktadır."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, kaynak metinlerde kira artış oranına dair bir bilgi bulunmadığını doğru bir şekilde tespit etmiştir."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, kıdem tazminatı zamanaşımı süresini ve geçiş hükümlerini ilgili kanun maddelerine uygun olarak doğru açıklamaktadır."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, haftalık ve günlük çalışma süreleri ile fazla çalışma sınırlarını ilgili maddelere tam uyumlu şekilde açıklamıştır."
+}
+},
+"9349ad86c2ac9cfd9198298e8184c609b6fdd024097ae4eb96221bc229d1e9d3": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, KVKK'nın 5, 6 ve 28. maddelerindeki rıza aranmayan halleri ve istisnaları eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, güncel ceza miktarını ek tabloda yer alan 2026 yılı verilerine göre doğru bir şekilde tespit etmiştir."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu'nun ilgili maddelerindeki işe iade şartlarını, sürelerini ve sonuçlarını referans metne uygun olarak doğru aktarmaktadır."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, suçlar için TCK'ya yapılan atfı doğru belirtmiş ve kaynaklarda ceza miktarı bulunmadığını açıklayarak uydurma yapmamıştır."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Sistem, kaynak metinlerde yer almayan bir konu hakkında doğru bir şekilde bilgi bulamadığını belirtmiştir."
+}
+},
+"4a6af08bd90ce2300361348d291e26b394c51ce00597510c53a1a029e6b4abf5": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu'nun ilgili maddelerindeki ihbar sürelerini, peşin ödeme ve haklı fesih istisnalarını eksiksiz ve doğru bir şekilde açıklamaktadır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, süt izni süresini, kullanım şartlarını ve kanun metnindeki gelecek tarihli değişiklik notlarını referanslara uygun olarak belirtmiştir."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Gece çalışması süresi, istisnalar, yasaklar ve idari para cezası bilgileri ilgili kanun maddeleriyle tam uyumludur."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Çalıştırma yaşı, hafif iş istisnaları ve 18 yaş altı için geçerli olan yasaklar referans maddelere göre doğru aktarılmıştır."
+},
+"5": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Tüketicinin ayıplı mal karşısındaki dört seçimlik hakkı, sorumluluklar ve süreler Tüketicinin Korunması Hakkında Kanun'a uygun olarak açıklanmıştır."
+}
+},
+"2f79c03392b96b53a592aaf9d8765b5b50edf40495c9ba8796dbc56fb88fb748": {
+"1": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu madde 17, 25 ve 29'daki bildirim sürelerini ve istisnaları referans metne uygun ve eksiksiz bir şekilde açıklamaktadır."
+},
+"2": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu madde 53 ve 56'ya göre 5 yıllık çalışma süresi için hak edilen izin süresini ve ilgili istisnaları doğru şekilde belirtmektedir."
+},
+"3": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, İş Kanunu madde 74'teki güncel (2026 değişikliği dahil) analık izni sürelerini ve diğer hakları referans metne tam uyumlu şekilde açıklamaktadır."
+},
+"4": {
+"dogru": "evet",
+"uydurma": false,
+"aciklama": "Cevap, Tüketicinin Korunması Hakkında Kanun madde 68'de belirtilen 30.000 TL'lik zorunlu başvuru sınırını ve yeniden değerleme kuralını doğru şekilde aktarmaktadır."
+}
+}
+}

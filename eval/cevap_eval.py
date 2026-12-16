@@ -25,6 +25,7 @@ Kullanım:
 """
 import csv
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -42,6 +43,7 @@ KLASOR = Path(__file__).parent
 TEST_SETI = KLASOR / "test_seti.json"
 GECMIS = KLASOR / "cevap_gecmis.csv"
 SONUC_DIR = KLASOR / "cevap_sonuclari"
+HAKEM_ONBELLEK = KLASOR / "hakem_onbellek.json"
 
 DAKIKADA_ISTEK = 10  # express mode sınırı (dokümana göre); aşılırsa 429 hatası gelir
 BULAMADIM = "cevabını bulamadım"
@@ -142,19 +144,103 @@ def madde_metni_notlu(kol, kimlik: str) -> str:
     return f"{madde_tamami(kol, meta)}\nNOTLAR:\n{notlar or '(yok)'}"
 
 
-def hakeme_sor(hakem, kol, sinir, kayit: dict):
+class HakemOnbellegi:
+    """Hakem kararlarını, hakeme gönderilen metnin TAMAMININ özetiyle (sha256) saklar.
+    Talimat, soru, cevap, madde metni veya notlardan biri değişirse anahtar da değişir;
+    böylece eski karar yanlışlıkla kullanılmaz. Not: temperature=0'a rağmen aynı soruya her
+    çalıştırmada birebir aynı cevap gelmiyor (ölçtük: 44'te 7-8), yani yeni bir çalıştırmada
+    isabet az olur. Asıl fayda: kayıtlı cevapları yeniden değerlendirmek ve yarıda kalan işler."""
+    def __init__(self):
+        self.veri = (json.loads(HAKEM_ONBELLEK.read_text(encoding="utf-8"))
+                     if HAKEM_ONBELLEK.exists() else {})
+        self.isabet = self.cagri = 0
+
+    @staticmethod
+    def anahtar(*parcalar: str) -> str:
+        return hashlib.sha256("\x1f".join([LLM_MODEL, *parcalar]).encode("utf-8")).hexdigest()
+
+    def al(self, anahtar):
+        karar = self.veri.get(anahtar)
+        self.isabet += karar is not None
+        return karar
+
+    def koy(self, anahtar, karar: dict):
+        self.cagri += 1
+        self.veri[anahtar] = karar
+        HAKEM_ONBELLEK.write_text(json.dumps(self.veri, ensure_ascii=False, indent=0),
+                                  encoding="utf-8")
+
+
+def hakem_girdisi(kol, kayit: dict) -> str:
     """Hakem, cevap üreticisinin gördüğü bağlamın AYNISINI (madde + dipnotlar) görmeli;
     yoksa notlardan gelen doğru bilgileri 'uydurma' sayar (ilk sürümde yapılan hata)."""
     referans = "\n\n".join(madde_metni_notlu(kol, m) for m in kayit["dogru_maddeler"]) \
         or "(Referans madde yok: bu sorunun cevabı veride bulunmuyor.)"
     verilen = "\n\n".join(madde_metni_notlu(kol, m) for m in kayit["verilen_maddeler"])
-    mesaj = [("system", HAKEM_TALIMATI),
-             ("human", f"SORU: {kayit['soru']}\n\nSİSTEMİN CEVABI:\n{kayit['cevap']}\n\n"
-                       f"REFERANS MADDELER:\n{referans}\n\n"
-                       f"SİSTEME VERİLEN KAYNAKLAR (uydurma kontrolü için):\n{verilen}")]
-    sinir.bekle()
-    karar = tekrar_dene(lambda: hakem.invoke(mesaj))
-    kayit.update(hakem_dogru=karar.dogru, hakem_uydurma=karar.uydurma, hakem_aciklama=karar.aciklama)
+    return (f"SORU: {kayit['soru']}\n\nSİSTEMİN CEVABI:\n{kayit['cevap']}\n\n"
+            f"REFERANS MADDELER:\n{referans}\n\n"
+            f"SİSTEME VERİLEN KAYNAKLAR (uydurma kontrolü için):\n{verilen}")
+
+
+def hakeme_sor(hakem, kol, sinir, kayit: dict, onbellek: HakemOnbellegi):
+    girdi = hakem_girdisi(kol, kayit)
+    anahtar = onbellek.anahtar(HAKEM_TALIMATI, girdi)
+    karar = onbellek.al(anahtar)
+    if karar is None:
+        sinir.bekle()
+        k = tekrar_dene(lambda: hakem.invoke([("system", HAKEM_TALIMATI), ("human", girdi)]))
+        karar = {"dogru": k.dogru, "uydurma": k.uydurma, "aciklama": k.aciklama}
+        onbellek.koy(anahtar, karar)
+    kayit.update(hakem_dogru=karar["dogru"], hakem_uydurma=karar["uydurma"],
+                 hakem_aciklama=karar["aciklama"])
+
+
+# --- Grup hakemi (deneme): birden çok cevabı tek çağrıda değerlendirmek -----------------
+# Neden? Dakikada 10 istek sınırı yüzünden 44 hakem çağrısı en az ~4.5 dk sürüyor. Token sayısı
+# (yani ücret) neredeyse aynı kalır; kazanılan şey çağrı sayısı ve bekleme. Risk: uzun bağlamda
+# hakemin dikkati dağılabilir, cevaplar birbirine karışabilir. eval/hakem_karsilastir.py ile ölçülür.
+class NumaraliKarar(HakemKarari):
+    no: int = Field(description="Değerlendirmenin numarası (etiketteki no)")
+
+
+class GrupKarari(BaseModel):
+    kararlar: list[NumaraliKarar] = Field(description="Her değerlendirme için TAM OLARAK bir karar")
+
+
+GRUP_EKI = """
+
+Bu çağrıda sana birden fazla, BİRBİRİNDEN BAĞIMSIZ değerlendirme verilecek; her biri
+<degerlendirme no="..."> etiketi içinde. Her birini YALNIZCA kendi etiketinin içindeki metinlere
+göre değerlendir; başka bir değerlendirmedeki maddeleri veya cevapları hesaba katma.
+Her değerlendirme için, numarasıyla birlikte tam olarak bir karar döndür."""
+
+
+def hakeme_sor_grup(grup_hakem, kol, sinir, kayitlar: list[dict], onbellek: HakemOnbellegi):
+    """kayitlar'ı tek çağrıda değerlendirir. Numaralar eksik/fazla dönerse bir kez daha dener;
+    yine olmazsa hata verir (sessizce yanlış eşleştirme yapmamak için)."""
+    talimat = HAKEM_TALIMATI + GRUP_EKI
+    girdi = "\n\n".join(f'<degerlendirme no="{i}">\n{hakem_girdisi(kol, k)}\n</degerlendirme>'
+                         for i, k in enumerate(kayitlar, 1))
+    anahtar = onbellek.anahtar(talimat, girdi)
+    kararlar = onbellek.al(anahtar)
+    if kararlar is None:
+        beklenen = set(range(1, len(kayitlar) + 1))
+        for deneme in range(2):
+            sinir.bekle()
+            sonuc = tekrar_dene(lambda: grup_hakem.invoke([("system", talimat), ("human", girdi)]))
+            kararlar = {str(k.no): {"dogru": k.dogru, "uydurma": k.uydurma, "aciklama": k.aciklama}
+                        for k in sonuc.kararlar}
+            if set(map(int, kararlar)) == beklenen and len(sonuc.kararlar) == len(kayitlar):
+                break
+            print(f"    grup hakemi {sorted(map(int, kararlar))} döndürdü, beklenen "
+                  f"{sorted(beklenen)}; tekrar deneniyor", flush=True)
+        else:
+            raise RuntimeError("Grup hakemi numaraları eşleştiremedi")
+        onbellek.koy(anahtar, kararlar)
+    for i, k in enumerate(kayitlar, 1):
+        karar = kararlar[str(i)]
+        k.update(hakem_dogru=karar["dogru"], hakem_uydurma=karar["uydurma"],
+                 hakem_aciklama=karar["aciklama"])
 
 
 def satir_yazdir(i, n, kayit, hakem_acik):
@@ -179,12 +265,13 @@ def main():
     kol = koleksiyon_al()
     hakem = llm.with_structured_output(HakemKarari) if hakem_acik else None
     sinir = HizSiniri(DAKIKADA_ISTEK)
+    onbellek = HakemOnbellegi()
 
     if dosya:
         sonuclar = [json.loads(l) for l in Path(dosya).read_text(encoding="utf-8").splitlines()][:limit]
         print(f"{len(sonuclar)} kayıtlı cevap hakemden geçiriliyor (~{len(sonuclar)} çağrı)\n")
         for i, kayit in enumerate(sonuclar, 1):
-            hakeme_sor(hakem, kol, sinir, kayit)
+            hakeme_sor(hakem, kol, sinir, kayit, onbellek)
             satir_yazdir(i, len(sonuclar), kayit, True)
     else:
         sorular = json.loads(TEST_SETI.read_text(encoding="utf-8"))[:limit]
@@ -212,10 +299,12 @@ def main():
                 kayit["beklenen"] = s["beklenen"]
                 kayit["beklenen_var"] = beklenen_var(cevap, s["beklenen"])
             if hakem:
-                hakeme_sor(hakem, kol, sinir, kayit)
+                hakeme_sor(hakem, kol, sinir, kayit, onbellek)
             sonuclar.append(kayit)
             satir_yazdir(i, len(sorular), kayit, hakem_acik)
 
+    if hakem_acik:
+        print(f"\nHakem: {onbellek.cagri} LLM çağrısı, {onbellek.isabet} karar önbellekten")
     ozet = ozetle(sonuclar, hakem_acik)
     SONUC_DIR.mkdir(exist_ok=True)
     zaman = dt.datetime.now().strftime("%Y%m%d-%H%M")

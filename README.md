@@ -225,6 +225,33 @@ yanlıştı. Kod kontrolü yazılınca düzeltildi. Elle sayım yerine kod kontr
 Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırmanın cevapları:
 [eval/cevap_sonuclari/](eval/cevap_sonuclari/)
 
+#### Hakemi ucuzlatmak: önbellek ve grup denemesi
+
+Hakem çağrıları, ölçüm maliyetinin ve süresinin yaklaşık yarısı. İki şey denendi:
+
+- **Hakem önbelleği** (`eval/hakem_onbellek.json`): karar, hakeme gönderilen metnin tamamının
+  sha256 özetiyle saklanır. Talimat, cevap, madde ya da not değişirse anahtar da değişir.
+  Beklentimiz, aynı prompt'la yapılan tekrar çalıştırmalarda kararların çoğunun önbellekten
+  gelmesiydi. Ölçünce bu beklenti tutmadı: `temperature=0` olmasına rağmen iki çalıştırmada
+  44 cevabın yalnızca 7-8'i birebir aynı çıkıyor. Önbellek asıl olarak kayıtlı cevapları yeniden
+  değerlendirirken (`--hakem-dosya`) ve yarıda kalan çalıştırmalarda işe yarıyor.
+- **Grup hakemi** (5 cevap tek çağrıda, `eval/hakem_karsilastir.py`): çağrı sayısını ve
+  beklemeyi ~5 kat azaltır. Gemini ücreti token başına olduğu için maliyet neredeyse aynı kalır.
+  Ölçmek için 10 cevaptaki bir süre kasıtlı olarak bozuldu ("14 gün" -> "42 gün").
+
+| | Asıl 44 cevapta tekli hakemle uyum | Bozuk 10 cevabı yakalama |
+|---|---|---|
+| Tekli hakem | – | **10/10** |
+| 5'li grup hakemi | 44/44 | **7/10** |
+
+Yalnızca asıl cevaplara bakılsaydı grup hakemi kusursuz görünürdü (44/44 uyum). Oysa hakem
+cevapların hepsine zaten "evet" diyordu; "her şeye evet diyen hakem" de aynı uyumu alırdı.
+Bozuk cevaplar farkı gösterdi. Grup hakemi 3 hatayı kaçırdı ve gerekçeleri genel kaldı
+("referans metne uygun ve eksiksiz"). Tekli hakem aynı cevaplarda yanlış süreyi tek tek
+gösterdi. **Karar: grup hakemi kullanılmıyor.** 10 örnek küçük bir sayı, ama bir hakemin
+hataların %30'unu kaçırması kabul edilemez. Ayrıntılar:
+[eval/hakem_karsilastirma.json](eval/hakem_karsilastirma.json)
+
 ### Öğrenilenler
 
 - **Benzerlik skoru "cevap var mı?" sorusunu cevaplayamaz.** "Kıdem tazminatı nasıl hesaplanır?"
@@ -254,8 +281,9 @@ Tüm geçmiş: [eval/cevap_gecmis.csv](eval/cevap_gecmis.csv), her çalıştırm
 - [x] LLM ile cevap üretme (LangChain + Gemini; kaynak göstererek, cevap yoksa "bulamadım" diyerek)
 - [x] Cevap kalitesini ölçme (kod tabanlı kontroller + LLM-as-judge)
 - [x] Query rewriting (günlük dil -> hukuki terim, RRF ile birleştirme)
-- [x] Tutar uyarısını bütün cevaplarda ölçmek ve uygulatmak (prompt v3)
-- [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın (ör. "Kıdem tazminatı nasıl hesaplanır?" cevabına KVKK m.27 katılıyor)
 - [x] Güncel idari para cezası tablosunu (TKHK m.77 eki) maddeye bağlamak; tutar uyarısı
+- [x] Tutar uyarısını bütün cevaplarda ölçmek ve uygulatmak (prompt v3)
+- [x] Hakem önbelleği; grup hakemi denendi, bozuk cevap testinde elendi
+- [ ] Prompt: soruyla ilgisiz maddeleri cevaba katmasın (ör. "Kıdem tazminatı nasıl hesaplanır?" cevabına KVKK m.27 katılıyor)
 - [ ] 1475 sayılı kanun (kıdem tazminatı)
 - [ ] Hybrid search (BM25 + vektör) ve reranking
